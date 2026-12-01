@@ -122,22 +122,26 @@
   - [x] Add visible sync status pill (`Synced` vs `Pending offline (N)`), Account & Sync modal (`Sync Now`, `Sign Out`, user email) in `TabNavigator.tsx`, and attach Supabase session JWT in `packages/sync-engine` (`executeDeltaSync`) + `SyncProvider`.
   - [x] Verify with `tests/mobile/auth-gate.test.ts` (18 mobile tests passing), updated Maestro flows (`3/3` passing against EAS preview APK on `emulator-5554`), `mobile-mcp` live inspection, `qa:logcat-check`, Playwright (`4/4`), and Browser Subagent.
 
-### Milestone 8: Visual Design & Feature Finalization (Stitch + FigCraft)
-- [ ] **M8.1: Batch 1 Core Screens**
-  - [ ] Explore and review core daily-driver screens in Google Stitch (`Home`, `Activity`, `+ Quick Add` 5-mode sheet, `Wallet` with dual-balance rows & Jars, `Liquidity Breakdown Sheet`).
-- [ ] **M8.2: Batch 2 Secondary Screens**
-  - [ ] Explore and review secondary screens in Google Stitch (`Contacts` People/Businesses/Trips, `EMI Tracker`, `Account & Card Info Vault`, `Settings` currency/privacy controls).
-- [ ] **M8.3: Feature Trim/Finalization & FigCraft Master File**
-  - [ ] Consolidate approved Stitch explorations into `docs/designs/finvault-v1.figcraft` as the master editable source of truth and lock final component inventory.
-- [ ] **M8.4: Final Design-System Doc Sync**
-  - [ ] Reconcile `docs/03-DESIGN-SYSTEM.md` and component specs with finalized FigCraft screen tokens prior to Milestone 9 implementation.
+### Milestone 8: Visual Design & Feature Finalization (Google Stitch `FinVault v1`)
+- [x] **M8.1: Batch 1 Core Screens**
+  - [x] Explored and finalized core daily-driver screens in Google Stitch (`Home (Refined)`, `Fund Distribution Sheet`, `Quick Add` 5-mode flows + `Jar Shortfall` & `Advanced`, `Wallet (Refined)`, `Wallet (Jars)`, `Activity`, and `Activity (Stats Refined)`).
+- [x] **M8.2: Batch 2 Secondary, Dark Mode & Desktop Screens**
+  - [x] Explored and finalized secondary and responsive screens in Google Stitch (`Contacts`, `Rahul Kumar (Refined)`, `Goa Trip`, `Wallet (EMIs)`, `Card Vault`, `Axis Magnus Card` locked/unlocked, `Settings`, `Login`, `Biometric Lock`, `Home (Dark Mode)`, `Home (Desktop)`, and `Activity (Stats Desktop)`).
+- [x] **M8.3: Feature Finalization & Stitch Visual Source of Truth**
+  - [x] Locked 26 mobile (`390px`) and desktop (`1280×1024`) screens plus `FinVault Organic Paper — Design System` (`assets/canvas_node_node_7277824957531099751`) in Stitch project `FinVault v1` (`14441936114969531108`), superseding intermediate `.figcraft` export.
+- [x] **M8.4: Final Design-System & Living Plan Sync**
+  - [x] Synced `docs/03-DESIGN-SYSTEM.md`, `docs/01-PRD-AND-ROADMAP.md`, `docs/04-DATABASE-SCHEMA.md`, `docs/10-ADR.md` (`ADR-016`), `.agents/` rules/skills (`02-frontend-mobile-standards.md`, `scaffold-feature`, `verify-and-record`), `TASKS.md`, and `CHANGELOG.md` with Organic Paper Light / Warm Organic Dark tokens and finalized V1 UX/schema refinements.
 
 ### Milestone 9: V1 Schema & Cross-Platform Implementation
 - [ ] **M9.1: Dual-Schema Migration**
-  - [ ] Implement Supabase PostgreSQL migrations, RLS policies, and SQLite parity DDL + `packages/db-types` for `sinking_fund_allocations`, `sinking_fund_topup_events`, `card_bill_reserves`, `contacts`, `trips`, `trip_participants`, `trip_splits`, `emis`, `recurring_bills`, `vault_secrets`, and `user_settings`.
-- [ ] **M9.2: Shared UI Primitives**
-  - [ ] Build Botanical Minimalist primitives in `packages/ui` (Doughnut Chart, Paired Bar Chart, Horizontal Stacked Distribution Bar, Dual-Balance Account Row, Privacy Masking wrapper, Muted Amber `#D99B26` warning states, and multi-currency/Indian grouping formatters).
-- [ ] **M9.3: Core Daily Loop**
-  - [ ] Implement `Home`, `Activity`, Universal 5-Mode `+ Quick Add` (with inline `+ Create`), `Wallet` (Store-Tagged Virtual Jars with drag-to-reorder priority pausing, Atomic Auto Top-Up, Credit Card `Card Bill Reserve`), and `Settings` across `apps/web` and `apps/mobile`.
-- [ ] **M9.4: Contacts/Trips/EMIs/Vault**
-  - [ ] Implement unified `Contacts` (`People` chat-style ledger + WhatsApp summary share, `Businesses`, `Trips / Group Buckets` with simplified settlements), `EMI Tracker`, and AES-256-GCM `Account & Card Info Vault` (biometric reveal + 45s clipboard auto-clear), verified via 4-layer QA.
+  - [ ] Implement Supabase PostgreSQL migrations, RLS policies (`auth.uid() = user_id`), SQLite parity DDL (`packages/sync-engine`), and TypeScript interfaces (`packages/db-types`) for `accounts.custom_label` + card cycle metadata, `categories` (`expense_nature`: `'fixed' | 'flexible'`), `transactions` category/contact links, `vault_secrets.card_type` (`'credit' | 'debit' | 'bank_info'`), `sinking_fund_allocations`, `sinking_fund_topup_events`, `card_bill_reserves`, `contacts`, `trips`, `trip_participants`, `trip_splits`, `emis`, `recurring_bills`, and `user_settings` (`theme_mode`).
+- [ ] **M9.2: Shared UI & Theme Primitives (`packages/ui`)**
+  - [ ] Implement **Organic Paper (Light)** + **Warm Organic (Dark)** theme tokens and **Lively Organic Data Palette** (`#2E7D4F`, `#D4623B`, `#DE9B28`, `#2B838C`, `#96526D`), `Plus Jakarta Sans` + strict `tabular-nums`, `Spline Sans Mono`, monochrome `1.75px` Lucide icons (zero emojis), and MIT Indian bank SVGs.
+  - [ ] Build signature primitives: Floating Frosted Bottom Dock (with Soft Sage active pill + `58px` sculpted `+` FAB), Desktop `240px` Left Sidebar + 12-col grid, `6-Month Cash Flow` Current-Month Spotlight, Tactile Card Vault Sleeve (`1.586:1` ISO cards), Proportional Liquidity Ribbon, Liquid-Fill Jars (with diagonal-hatched paused slice), Segmented EMI Payoff Track, Bilateral IOU Center-Axis Bar, Lively Category Doughnut, Dual-Balance Account Row (`custom_label` pill), Privacy Masking wrapper, and multi-currency/Indian grouping formatters.
+- [ ] **M9.3: Core Daily Loop (`apps/web` & `apps/mobile`)**
+  - [ ] Implement `Home` (Net Worth hero, `Fund Distribution Sheet`, Current-Month Spotlight, due bills/EMIs), Full-Screen Universal 5-Mode `+ Quick Add` (4-field front screen + collapsible `Advanced` drawer + inline `+ Create` + Jar shortfall preview), and `Wallet` (`Accounts` with uniform rows & `custom_label` pills + Tactile `Card Vault` sleeve + biometric AES-256-GCM Card Vault, `Jars` with drag-to-reorder priority pausing & Atomic Auto Top-Up, and `EMIs` with `Card Bill Reserve` & Segmented EMI Payoff Track).
+- [ ] **M9.4: Activity, Stats, Contacts, Settings & Exports (`apps/web` & `apps/mobile`)**
+  - [ ] Implement `Activity` stream + `Stats` (`Lively Category Doughnut`, `Fixed vs. Flexible` ratio card, `Top Merchants`, `6-Month Cash Flow` spotlight), unified `Contacts` (`People` chat-style ledger + Bilateral IOU Center-Axis Bar + sticky footer `+ Add Transaction` & `Settle Up` + WhatsApp summary share, `Businesses`, `Trips / Group Buckets` with simplified settlements), `Settings` (currency/Indian grouping, Light/Dark/System theme, privacy default, biometric lock), and CSV/XLSX/PDF/`.finvault` exports.
+- [ ] **M9.5: Final QA & Mobile Release**
+  - [ ] Update AST layout/token assertions in `tests/e2e/tier5-frontend-adversarial.ts`, Playwright E2E specs (`apps/web/e2e/`), and Maestro flows (`apps/mobile/.maestro/`) for all V1 screens.
+  - [ ] Execute full 4-layer `verify-and-record` gate (Tier 1–5 monorepo tests, live Web Playwright + Browser Subagent Light/Dark & Desktop/Mobile QA, live Android Emulator EAS APK build + Maestro + `mobile-mcp` + `qa:logcat-check`), then publish final V1 release.

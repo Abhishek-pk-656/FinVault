@@ -11,9 +11,9 @@
 * **Decision:** Superseded by ADR-008 for initial Phase 1 deployment to remove the requirement for an active local host server. Retained as an alternative mode for pure offline/air-gapped users in later phases.
 
 ## ADR-007: FinVault Botanical Minimalist Design System & Fast <180ms Micro-Transitions
-* **Status:** Accepted
+* **Status:** Superseded by ADR-016
 * **Context:** Ensuring consistent, uncluttered UI/UX inspired by clean fintech standards.
-* **Decision:** Adopt the botanical mint/sage & obsidian color palette, enforce strict anti-clutter rules (max 3 visual groups per screen), and limit all micro-transitions to `<180ms` with zero heavy animations.
+* **Decision:** Adopt the botanical mint/sage & obsidian color palette, enforce strict anti-clutter rules (max 3 visual groups per screen), and limit all micro-transitions to `<180ms` with zero heavy animations. (Superseded by `ADR-016` adopting the dual-theme Organic Paper Light + Warm Organic Dark palette.)
 
 ## ADR-008: Adoption of Supabase (PostgreSQL 16) with Google OAuth as Initial Cloud Backend
 * **Status:** Accepted
@@ -68,9 +68,18 @@
 * **Decision:** Store sensitive account/card details in `vault_secrets` exclusively as client-encrypted **AES-256-GCM** ciphertext with per-record IV and salt metadata. Secrets remain masked by default, require hardware biometric verification (`expo-local-authentication` / WebAuthn gate) to decrypt and reveal in memory, and trigger an automatic 45-second clipboard clear after copying.
 
 ## ADR-015: Zero-Cost Visual Design Pipeline (Google Stitch + Local FigCraft Source of Truth)
-* **Status:** Accepted
+* **Status:** Accepted (Adapted in M8.3 — finalized directly in Stitch `projects/14441936114969531108`)
 * **Context:** Implementing multi-tab mobile and web V1 screens directly from prose specs risks layout drift and token inconsistency, while paid Figma seat/plugin tooling adds unnecessary friction.
 * **Decision:** Standardize on a zero-cost three-stage visual pipeline:
   1. **Google Stitch** for rapid screen exploration across Batch 1 (core daily loop) and Batch 2 (secondary flows).
-  2. **FigCraft** (`docs/designs/finvault-v1.figcraft`) as the version-controlled, local master editable design source of truth enforcing Botanical Minimalist tokens and `<= 3` visual groups per screen.
-  3. **Antigravity MCP Implementation** translating finalized FigCraft specs directly into `packages/ui`, `apps/web`, and `apps/mobile`.
+  2. **FigCraft** (`docs/designs/finvault-v1.figcraft`) as the version-controlled, local master editable design source of truth enforcing Botanical Minimalist tokens and `<= 3` visual groups per screen (note: in Milestone 8.3, all 26 screens and the design system were finalized directly inside Stitch project `FinVault v1` `projects/14441936114969531108`, eliminating the intermediate `.figcraft` file).
+  3. **Antigravity MCP Implementation** translating finalized Stitch screen specs directly into `packages/ui`, `apps/web`, and `apps/mobile`.
+
+## ADR-016: Organic Paper Light & Warm Organic Dark Theme System (Supersedes ADR-007 Dark-Only Venzer Tokens)
+* **Status:** Accepted *(Note: Recorded sequentially as `ADR-016` because `ADR-015` was already assigned to the Visual Design Pipeline in commit `88a2430`.)*
+* **Context:** The initial dark-only Venzer palette (`#040A0A`, `#DEEEDA`, `#C7E0BA`, `#7AAA4A` under `ADR-007`) caused harsh glare mismatch in daylight mobile usage and lacked a dedicated multi-hue chart palette or dual-theme elevation hierarchy. During Milestone 8 design exploration in Google Stitch (`FinVault v1`, `projects/14441936114969531108`), the visual language matured into a tactile, warm-paper light-first system paired with a complementary warm organic dark mode.
+* **Decision:** Supersede `ADR-007`'s dark-only Venzer tokens with the **Organic Paper (Light, Default) + Warm Organic (Dark)** theme system (`docs/03-DESIGN-SYSTEM.md`):
+  1. **Light Mode (`Organic Paper`):** Warm Uncoated Paper canvas (`#F5F2EB`), Tactile Ivory elevated sheets (`#FCFBF8`, `1px` `#E5E0D5` border), Soft Sage Wash hero focal surface (`#E3ECE0` -> `#EFF3EA`, `1px` `#CEDAC9` border, max 1 per screen), Soft Parchment recessed controls (`#F1EDE4`), Frosted Ivory floating chrome (`#FCFBF8` at `84–88%` opacity + blur), Deep Forest Charcoal / Olive Slate / Quiet Metadata inks (`#18211C` / `#5B655D` / `#7A837C`), Botanical Moss accent (`#2D6541`), and Earthy Terracotta alert (`#B55829` on `#F7EAE2`).
+  2. **Dark Mode (`Warm Organic Dark`):** `#111513` canvas, `#1A201D` elevated cards (`1px` `#2B332E` border), `#1E2C24` -> `#25342B` hero wash, `#F1EDE4` / `#9DA69F` / `#707A73` inks, `#6EAD7B` accent, and `#E07A54` alert on `#2D1F1A`.
+  3. **Lively Organic Data Palette:** 5 distinct organic hues (`#2E7D4F`, `#D4623B`, `#DE9B28`, `#2B838C`, `#96526D`) reserved for Stats Doughnut, `Fixed vs. Flexible`, and `Top Merchants`.
+  4. **Materiality, Typography & Signature Primitives:** Enforce `Plus Jakarta Sans` + strict `tabular-nums`, `Spline Sans Mono` for vault credentials, monochrome `1.75px` Lucide icons + MIT Indian bank SVGs, strictly zero Unicode emojis / neon glows / heavy bounces (`120ms–180ms` GPU transitions), max 3 visual groups per screen, Floating Frosted Bottom Dock (`58px` sculpted `+` button), Desktop `240px` sidebar + 12-column grid, Current-Month Spotlight bar chart, Tactile Card Vault Sleeve (`1.586:1` ISO cards), Proportional Liquidity Ribbon, Liquid-Fill Jars with diagonal-hatched paused slice, Segmented EMI Payoff Track, and Bilateral IOU Center-Axis Bar.

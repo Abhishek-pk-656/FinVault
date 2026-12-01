@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-12-01
+### Changed
+- **Milestone 8.4 — Organic Paper Light/Dark Design System & Living Plan Sync**:
+  - Audited finalized Google Stitch project `FinVault v1` (`projects/14441936114969531108`) and cataloged all 26 mobile (`390px`) and desktop (`1280×1024`) screen IDs plus `FinVault Organic Paper — Design System` (`assets/canvas_node_node_7277824957531099751`) inside [`docs/03-DESIGN-SYSTEM.md`](file:///d:/programming/New_project/docs/03-DESIGN-SYSTEM.md).
+  - Locked the **Organic Paper (Light, Default)** + **Warm Organic (Dark)** dual-theme tokens, **Lively Organic Data Palette**, strict 3-tier hierarchy, `Plus Jakarta Sans` + `tabular-nums`, `1.75px` Lucide zero-emoji iconography, `120ms–180ms` GPU motion, and signature primitives (Floating Frosted Bottom Dock with sculpted `58px` `+` button, `240px` Desktop Sidebar + 12-col grid, Current-Month Spotlight bar chart, Tactile Card Vault Sleeve, Proportional Liquidity Ribbon, Liquid-Fill Jars with diagonal-hatched paused slice, Segmented EMI Payoff Track, and Bilateral IOU Center-Axis Bar).
+  - Updated [`docs/01-PRD-AND-ROADMAP.md`](file:///d:/programming/New_project/docs/01-PRD-AND-ROADMAP.md) and [`docs/04-DATABASE-SCHEMA.md`](file:///d:/programming/New_project/docs/04-DATABASE-SCHEMA.md) with finalized V1 refinements: 4-field front Quick Add + collapsible `Advanced` drawer, uniform `Wallet -> Accounts` rows with `accounts.custom_label` pills and dedicated biometric `Card Vault` (`vault_secrets.card_type`), `Activity -> Stats` analytics (`categories.expense_nature`: `fixed | flexible`, `Top Merchants`, `6-Month Cash Flow`), and `Contacts -> Person Detail` sticky `+ Add Transaction` + `Settle Up` footer.
+  - Synchronized [`.agents/rules/02-frontend-mobile-standards.md`](file:///d:/programming/New_project/.agents/rules/02-frontend-mobile-standards.md), [`.agents/skills/scaffold-feature/SKILL.md`](file:///d:/programming/New_project/.agents/skills/scaffold-feature/SKILL.md), and [`.agents/skills/verify-and-record/SKILL.md`](file:///d:/programming/New_project/.agents/skills/verify-and-record/SKILL.md) to remove legacy dark-only Venzer tokens (`#040A0A`, `#DEEEDA`, `#C7E0BA`, `#7AAA4A`).
+  - Recorded `ADR-016` (superseding `ADR-007`) in [`docs/10-ADR.md`](file:///d:/programming/New_project/docs/10-ADR.md), marked Milestone 8 (`M8.1–M8.4`) complete, and laid out Milestone 9 (`M9.1–M9.5`) in [`TASKS.md`](file:///d:/programming/New_project/TASKS.md).
+
 ## [Unreleased] - 2026-11-27
 ### Changed
 - **V1 Feature Map & Design Architecture Lock (Living Plan Update)**:
