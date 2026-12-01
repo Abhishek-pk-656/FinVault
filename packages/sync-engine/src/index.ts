@@ -3,7 +3,7 @@ import type { DatabaseHandle, SQLiteStorageAdapter } from './storage/adapter.ts'
 import { OutboxQueueManager } from './outbox/outbox-queue.ts';
 import { executeDeltaSync, type SyncResult, type SyncOptions } from './sync/delta-sync.ts';
 import { ClientLedgerOperations } from './operations/index.ts';
-import { CLIENT_SQLITE_SCHEMA } from './schema.ts';
+import { CLIENT_SQLITE_SCHEMA, migrateClientSQLiteSchema } from './schema.ts';
 import type {
   Account,
   Transaction,
@@ -18,9 +18,11 @@ export * from './storage/adapter.ts';
 export * from './storage/node-sqlite-adapter.ts';
 export * from './storage/memory-sqlite-adapter.ts';
 export * from './outbox/outbox-queue.ts';
+export * from './sync/table-registry.ts';
 export * from './sync/delta-sync.ts';
 export * from './sync/lww-resolver.ts';
 export * from './operations/index.ts';
+export * from './calculators/index.ts';
 export * from './utils/balance.ts';
 export * from './utils/uuid.ts';
 
@@ -47,7 +49,7 @@ export async function initDatabase(
 ): Promise<DatabaseHandle> {
   const adapter = customAdapter || new NodeSQLiteAdapter(dbPath);
   await adapter.exec('PRAGMA foreign_keys = ON;');
-  await adapter.exec(CLIENT_SQLITE_SCHEMA);
+  await migrateClientSQLiteSchema(adapter);
 
   activeAdapter = adapter;
   activeOperations = new ClientLedgerOperations(adapter);

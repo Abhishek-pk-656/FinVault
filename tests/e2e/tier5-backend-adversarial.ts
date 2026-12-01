@@ -1220,6 +1220,76 @@ export async function runTier5AdversarialSuite(): Promise<boolean> {
     assert.ok(!migration0.includes('CREATE POLICY "audit_logs_delete"'));
   });
 
+  await runAdversarialTest('T5-DB-V1-01: V1 migration enables InitPlan RLS on all 11 tables with zero float columns', () => {
+    const migrationV1 = fs.readFileSync('supabase/migrations/20261201000000_v1_daily_driver_schema.sql', 'utf-8');
+    const v1Tables = [
+      'categories',
+      'sinking_fund_allocations',
+      'card_bill_reserves',
+      'contacts',
+      'trips',
+      'trip_participants',
+      'trip_splits',
+      'recurring_bills',
+      'emis',
+      'vault_secrets',
+      'user_settings',
+    ];
+    for (const tbl of v1Tables) {
+      assert.ok(
+        migrationV1.includes(`ALTER TABLE public.${tbl} ENABLE ROW LEVEL SECURITY;`),
+        `Missing RLS on V1 table ${tbl}`
+      );
+    }
+    assert.ok(migrationV1.includes('USING ((SELECT auth.uid()) = user_id)'));
+    assert.ok(migrationV1.includes('WITH CHECK ((SELECT auth.uid()) = user_id)'));
+    assert.ok(!/\b(FLOAT|FLOAT4|FLOAT8|DOUBLE|REAL|DECIMAL|NUMERIC)\b/i.test(migrationV1));
+  });
+
+  await runAdversarialTest('T5-SYNC-EDGE-V1-01: sync-reconcile supports V1 tables, deleted_at tombstones & trip_splits validation', async () => {
+    const res = await handleSyncReconcile(
+      new Request('http://localhost', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer test-jwt-token',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          mutations: [
+            {
+              id: 'm_v1_del',
+              table_name: 'contacts',
+              record_id: 'con_1',
+              operation: 'DELETE',
+              payload: { deleted_at: '2026-12-01T12:00:00Z', version: 2 },
+              timestamp: '2026-12-01T12:00:00Z',
+            },
+            {
+              id: 'm_v1_split_bad',
+              table_name: 'trip_splits',
+              record_id: 'ts_bad',
+              operation: 'INSERT',
+              payload: {
+                total_amount_minor: '10000',
+                splits_json: [
+                  { participant_id: 'p1', amount_minor: '5000' },
+                  { participant_id: 'p2', amount_minor: '4999' },
+                ],
+              },
+              timestamp: '2026-12-01T12:00:00Z',
+            },
+          ],
+        }),
+      })
+    );
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.appliedIds, ['m_v1_del']);
+    assert.deepEqual(body.tombstonedIds, ['m_v1_del']);
+    assert.equal(body.conflicts.length, 1);
+    assert.ok(body.conflicts[0].reason.includes('Trip split sum'));
+  });
+
   // ==========================================================================
   // Summary & Sign-Off
   // ==========================================================================

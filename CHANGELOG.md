@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased] - 2026-12-01
+### Added
+- **Milestone 9.1 — V1 Dual-Schema Migration, Sync Parity & BigInt Domain Calculators**:
+  - Added [`supabase/migrations/20261201000000_v1_daily_driver_schema.sql`](file:///d:/programming/New_project/supabase/migrations/20261201000000_v1_daily_driver_schema.sql) non-destructively altering `accounts`, `transactions`, and `sinking_funds` and adding 11 V1 tables (`categories`, `sinking_fund_allocations`, `card_bill_reserves`, `contacts`, `trips`, `trip_participants`, `trip_splits`, `recurring_bills`, `emis`, `vault_secrets`, `user_settings`) with strict `BIGINT` minor units, integer `interest_rate_bps`, InitPlan RLS (`(SELECT auth.uid()) = user_id`), delta sync indexes, and extended `handle_new_user_provisioning` starter settings/categories.
+  - Updated [`packages/db-types/src/index.ts`](file:///d:/programming/New_project/packages/db-types/src/index.ts) with V1 domain interfaces, Supabase `Database` table definitions, and lossless string-buffered RSC `BigInt` serialization helpers (`serializeBigIntRecord`, `deserializeBigIntFields`, `parseBigIntMinor`).
+  - Synchronized [`packages/sync-engine`](file:///d:/programming/New_project/packages/sync-engine/src/index.ts) SQLite DDL (`schema.ts`, `client-schema.sql`, `schema.sql`), idempotent `migrateClientSQLiteSchema`, V1 push/pull & `deleted_at` tombstoning (`table-registry.ts`, `delta-sync.ts`), [`supabase/functions/sync-reconcile/index.ts`](file:///d:/programming/New_project/supabase/functions/sync-reconcile/index.ts), and pure deterministic `BigInt` calculators (`calculateAccountLiquidity`, `calculateJarPriorityStates`, `calculateSafeToSpend`, `planJarAutoTopUp`, `distributeSplitMinorUnits`, `simplifyGroupDebts`).
+  - Added [`packages/sync-engine/tests/v1-calculators-and-migration.test.ts`](file:///d:/programming/New_project/packages/sync-engine/tests/v1-calculators-and-migration.test.ts) and extended [`tests/e2e/tier5-backend-adversarial.ts`](file:///d:/programming/New_project/tests/e2e/tier5-backend-adversarial.ts) verifying pre-V1 migration idempotency, `<50ms` V1 SQLite writes, `BigInt` liquidity/jar/split/debt invariants, and InitPlan RLS / zero-float migration checks.
+
 ### Changed
 - **Milestone 8.4 — Organic Paper Light/Dark Design System & Living Plan Sync**:
   - Audited finalized Google Stitch project `FinVault v1` (`projects/14441936114969531108`) and cataloged all 26 mobile (`390px`) and desktop (`1280×1024`) screen IDs plus `FinVault Organic Paper — Design System` (`assets/canvas_node_node_7277824957531099751`) inside [`docs/03-DESIGN-SYSTEM.md`](file:///d:/programming/New_project/docs/03-DESIGN-SYSTEM.md).
