@@ -6,7 +6,11 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export * from './tokens';
+export * from './theme';
+export * from './motion';
 export * from './utils/money';
+export * from './utils/currency';
+export * from './primitives';
 export * from './components/Card';
 export * from './components/Button';
 export * from './components/AmountInput';

@@ -30,7 +30,11 @@
       "@finvault/db-types": ["./packages/db-types/src/index.ts"],
       "@finvault/sync-engine": ["./packages/sync-engine/src/index.ts"],
       "@finvault/ui": ["./packages/ui/src/index.tsx"],
-      "@finvault/ui/tokens": ["./packages/ui/src/tokens.ts"]
+      "@finvault/ui/tokens": ["./packages/ui/src/tokens.ts"],
+      "@finvault/ui/theme": ["./packages/ui/src/theme/tokens.ts"],
+      "@finvault/ui/motion": ["./packages/ui/src/motion/tokens.ts"],
+      "@finvault/ui/currency": ["./packages/ui/src/utils/currency.ts"],
+      "@finvault/ui/geometry": ["./packages/ui/src/primitives/geometry.ts"]
     }
   },
   "exclude": ["node_modules", "dist", ".next", ".turbo"]

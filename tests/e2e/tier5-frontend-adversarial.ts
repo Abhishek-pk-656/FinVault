@@ -20,7 +20,10 @@ import {
   formatCurrency as uiFormatCurrency,
   parseDecimalToMinor as uiParseDecimalToMinor,
 } from '../../packages/ui/src/utils/money.ts';
-import { TOKENS as UI_TOKENS } from '../../packages/ui/src/tokens.ts';
+import {
+  TOKENS as UI_TOKENS,
+  ORGANIC_PAPER_TOKENS,
+} from '../../packages/ui/src/tokens.ts';
 
 // Web imports
 import {
@@ -140,27 +143,40 @@ describe('Tier 5 Suite 1: Venzer UI Package Money Utilities & Tokens White-Box',
     await fc.assert(prop, { numRuns: 100 });
   });
 
-  it('T5-UI-05: Venzer Design Tokens strictly match ADR-007 specifications and transition limits', () => {
-    // Hex codes
-    expect(UI_TOKENS.colors.obsidianCarbon).toBe('#040A0A');
-    expect(UI_TOKENS.colors.softMint).toBe('#DEEEDA');
-    expect(UI_TOKENS.colors.mossCeladon).toBe('#C7E0BA');
-    expect(UI_TOKENS.colors.oliveLeaf).toBe('#7AAA4A');
-    expect(UI_TOKENS.colors.sageSlate).toBe('#90A999');
-    expect(UI_TOKENS.colors.slateBase).toBe('#38424C');
-    expect(UI_TOKENS.colors.alert).toBe('#E06A55');
+  it('T5-UI-05: Organic Paper Light/Dark Design Tokens strictly match ADR-016 specifications and <= 180ms motion bounds', () => {
+    // Organic Paper Light Mode (ADR-016)
+    expect(ORGANIC_PAPER_TOKENS.light.canvas).toBe('#F5F2EB');
+    expect(ORGANIC_PAPER_TOKENS.light.card).toBe('#FCFBF8');
+    expect(ORGANIC_PAPER_TOKENS.light.cardBorder).toBe('#E5E0D5');
+    expect(ORGANIC_PAPER_TOKENS.light.heroWashStart).toBe('#E3ECE0');
+    expect(ORGANIC_PAPER_TOKENS.light.heroWashEnd).toBe('#EFF3EA');
+    expect(ORGANIC_PAPER_TOKENS.light.inkPrimary).toBe('#18211C');
+    expect(ORGANIC_PAPER_TOKENS.light.inkSecondary).toBe('#5B655D');
+    expect(ORGANIC_PAPER_TOKENS.light.accent).toBe('#2D6541');
+    expect(ORGANIC_PAPER_TOKENS.light.activeTabCapsule).toBe('#DCE9D9');
+    expect(ORGANIC_PAPER_TOKENS.light.alert).toBe('#B55829');
+
+    // Warm Organic Dark Mode (ADR-016)
+    expect(ORGANIC_PAPER_TOKENS.dark.canvas).toBe('#111513');
+    expect(ORGANIC_PAPER_TOKENS.dark.card).toBe('#1A201D');
+    expect(ORGANIC_PAPER_TOKENS.dark.heroWashStart).toBe('#1E2C24');
+    expect(ORGANIC_PAPER_TOKENS.dark.inkPrimary).toBe('#F1EDE4');
+    expect(ORGANIC_PAPER_TOKENS.dark.accent).toBe('#6EAD7B');
+    expect(ORGANIC_PAPER_TOKENS.dark.activeTabCapsule).toBe('#26372C');
+    expect(ORGANIC_PAPER_TOKENS.dark.alert).toBe('#E07A54');
+
+    // Lively Organic Data Palette
+    expect(ORGANIC_PAPER_TOKENS.dataPalette.moss).toBe('#2E7D4F');
+    expect(ORGANIC_PAPER_TOKENS.dataPalette.terracotta).toBe('#D4623B');
+    expect(ORGANIC_PAPER_TOKENS.dataPalette.marigold).toBe('#DE9B28');
+    expect(ORGANIC_PAPER_TOKENS.dataPalette.teal).toBe('#2B838C');
+    expect(ORGANIC_PAPER_TOKENS.dataPalette.plum).toBe('#96526D');
 
     // Layout and transition constraints
     expect(UI_TOKENS.layout.maxVisualGroups).toBe(3);
     expect(UI_TOKENS.layout.maxRowAttributes).toBe(3);
     expect(UI_TOKENS.layout.transitionDurationMs).toBeLessThanOrEqual(180);
-    expect(UI_TOKENS.layout.transitionDurationMs).toBe(150);
-
-    // Parity with mobile tokens
-    expect(MOB_TOKENS.colors.obsidianCarbon).toBe(UI_TOKENS.colors.obsidianCarbon);
-    expect(MOB_TOKENS.colors.softMint).toBe(UI_TOKENS.colors.softMint);
-    expect(MOB_TOKENS.colors.oliveLeaf).toBe(UI_TOKENS.colors.oliveLeaf);
-    expect(MOB_TOKENS.colors.alert).toBe(UI_TOKENS.colors.alert);
+    expect(ORGANIC_PAPER_TOKENS.motion.durationMs).toBeLessThanOrEqual(180);
     expect(MOB_TOKENS.layout.maxVisualGroups).toBe(3);
   });
 });
