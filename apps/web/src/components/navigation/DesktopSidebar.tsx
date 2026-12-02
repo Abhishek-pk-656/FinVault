@@ -13,6 +13,7 @@ interface DesktopSidebarProps {
 function resolveActiveTabId(pathname: string): string {
   if (pathname === '/') return 'home';
   if (pathname.startsWith('/wallet')) return 'wallet';
+  if (pathname.startsWith('/settings')) return 'settings';
   if (pathname.startsWith('/ious') || pathname.startsWith('/contacts')) return 'contacts';
   if (
     pathname.startsWith('/transactions') ||
@@ -26,16 +27,16 @@ function resolveActiveTabId(pathname: string): string {
 
 const ROUTE_BY_ID: Record<string, string> = {
   home: '/',
-  activity: '/transactions',
+  activity: '/activity',
   wallet: '/wallet',
-  contacts: '/ious',
+  contacts: '/contacts',
 };
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = () => {
   const pathname = usePathname() || '/';
   const router = useRouter();
   const { tokens } = useFinVaultTheme();
-  const { openQuickAdd, openSettings, syncStatusLabel } = useFinVaultWorkspace();
+  const { openQuickAdd, syncStatusLabel } = useFinVaultWorkspace();
 
   const activeId = resolveActiveTabId(pathname);
 
@@ -99,7 +100,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = () => {
       activeId={activeId}
       onSelect={handleSelect}
       onQuickAdd={() => openQuickAdd()}
-      onOpenSettings={openSettings}
+      onOpenSettings={() => router.push('/settings')}
       syncStatusSlot={syncStatusSlot}
       className="sticky top-0 h-screen"
     />

@@ -36,7 +36,7 @@ test.describe('Unauthenticated Login Gate', () => {
 });
 
 test.describe('Authenticated FinVault Cockpit Regression', () => {
-  test('all cockpit routes load cleanly with Organic Paper Light tokens', async ({ page }) => {
+  test('all V1 routes load cleanly with Organic Paper Light tokens and legacy redirects resolve', async ({ page }) => {
     test.setTimeout(90_000);
     const useDemo = !hasAuthenticatedStorageState();
     if (useDemo) {
@@ -52,8 +52,8 @@ test.describe('Authenticated FinVault Cockpit Regression', () => {
       }
     });
 
-    const routes = ['/', '/wallet', '/cash-flow', '/transactions', '/ious'];
-    for (const route of routes) {
+    const v1Routes = ['/', '/wallet', '/activity', '/contacts', '/settings'];
+    for (const route of v1Routes) {
       await page.goto(route);
       await expect(page).not.toHaveURL(/\/login/);
 
@@ -66,7 +66,17 @@ test.describe('Authenticated FinVault Cockpit Regression', () => {
       expect(bodyStyles.color).toBe('rgb(24, 33, 28)');
     }
 
-    // Verify Organic Paper Ivory card (#FCFBF8), Soft Sage (#E3ECE0), and Botanical Moss (#2D6541) on /
+    // Legacy routes cleanly redirect without 404s
+    await page.goto('/cash-flow');
+    await expect(page).toHaveURL(/\/activity\?tab=stats/);
+
+    await page.goto('/transactions');
+    await expect(page).toHaveURL(/\/activity/);
+
+    await page.goto('/ious');
+    await expect(page).toHaveURL(/\/contacts/);
+
+    // Verify Organic Paper Ivory card (#FCFBF8) and Botanical Moss (#2D6541) on /
     await page.goto('/');
     const tokensPresent = await page.evaluate(() => {
       const elements = Array.from(document.querySelectorAll<HTMLElement>('*'));
@@ -89,45 +99,5 @@ test.describe('Authenticated FinVault Cockpit Regression', () => {
     expect(tokensPresent.hasIvoryCard, 'Missing #FCFBF8 Tactile Ivory surface').toBe(true);
     expect(tokensPresent.hasBotanicalMoss, 'Missing #2D6541 Botanical Moss accent').toBe(true);
     expect(supabase5xx).toEqual([]);
-  });
-
-  test('/transactions displays real-time BalanceBadge validation and rejects unbalanced entries', async ({ page }) => {
-    const useDemo = !hasAuthenticatedStorageState();
-    if (useDemo) {
-      await page.goto('/login');
-      await page.getByTestId('demo-signin-button').click();
-      await page.waitForURL('/');
-    }
-
-    await page.goto('/transactions');
-    await expect(page.getByRole('heading', { name: 'New Multi-Split Transaction' })).toBeVisible();
-
-    const badge = page.getByRole('status');
-    const submitButton = page.getByRole('button', { name: /Post Transaction/i });
-    const descriptionInput = page.getByPlaceholder(/Dinner & Grocery Split/i);
-    const amountInputs = page.locator('input[inputmode="decimal"]');
-
-    await expect(amountInputs).toHaveCount(2);
-    await expect(badge).toContainText('Balanced');
-    await expect(submitButton).toBeDisabled();
-
-    await descriptionInput.fill('Playwright Double-Entry Verification');
-
-    // Enter debit leg of ₹100.00 while credit remains ₹0.00 -> unbalanced
-    await amountInputs.nth(0).fill('100.00');
-    await expect(badge).toContainText('Difference: ₹100.00');
-    await expect(badge).toHaveAttribute('aria-label', /Ledger Imbalance/i);
-    await expect(submitButton).toBeDisabled();
-
-    // Enter partial credit leg of ₹40.00 -> still unbalanced (₹60.00 difference)
-    await amountInputs.nth(1).fill('40.00');
-    await expect(badge).toContainText('Difference: ₹60.00');
-    await expect(submitButton).toBeDisabled();
-
-    // Balance both legs (₹100.00 debit == ₹100.00 credit) -> Balanced & submittable
-    await amountInputs.nth(1).fill('100.00');
-    await expect(badge).toContainText('Balanced');
-    await expect(badge).toHaveAttribute('aria-label', 'Ledger Balanced');
-    await expect(submitButton).toBeEnabled();
   });
 });

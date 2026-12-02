@@ -128,10 +128,20 @@ export const WebSidebar: React.FC<WebSidebarProps> = ({
             hapticType="selection"
             onHaptic={onHaptic}
             onClick={onOpenSettings}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium focus-visible:outline-none text-left"
-            style={{ color: tokens.inkSecondary }}
+            aria-current={activeId === 'settings' ? 'page' : undefined}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm focus-visible:outline-none text-left"
+            style={{
+              backgroundColor: activeId === 'settings' ? tokens.activeTabCapsule : 'transparent',
+              color: activeId === 'settings' ? tokens.inkPrimary : tokens.inkSecondary,
+              fontWeight: activeId === 'settings' ? 700 : 500,
+            }}
           >
-            <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Settings
+              size={16}
+              strokeWidth={activeId === 'settings' ? 2.2 : 1.75}
+              style={{ color: activeId === 'settings' ? tokens.accent : tokens.inkSecondary }}
+              aria-hidden="true"
+            />
             <span>Settings</span>
           </TactileSurface>
         )}

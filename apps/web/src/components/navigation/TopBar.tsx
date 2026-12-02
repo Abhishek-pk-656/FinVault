@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { TactileSurface, useFinVaultTheme, usePrivacyMode } from '@finvault/ui';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
@@ -9,7 +9,10 @@ import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Home',
   '/wallet': 'Wallet',
-  '/cash-flow': 'Cash Flow',
+  '/activity': 'Activity',
+  '/contacts': 'Contacts',
+  '/settings': 'Settings',
+  '/cash-flow': 'Activity',
   '/transactions': 'Activity',
   '/ious': 'Contacts',
   '/login': 'Sign In',
@@ -37,9 +40,10 @@ function formatReadableDate(iso: string): string {
 
 export const TopBar: React.FC<{ userEmail?: string }> = () => {
   const pathname = usePathname() || '/';
+  const router = useRouter();
   const { resolvedTheme, toggleTheme, tokens } = useFinVaultTheme();
   const { isPrivacyMasked, togglePrivacyMode } = usePrivacyMode();
-  const { state, openSettings, syncStatusLabel } = useFinVaultWorkspace();
+  const { state, syncStatusLabel } = useFinVaultWorkspace();
 
   const title = PAGE_TITLES[pathname] || 'FinVault';
   const dateLabel = formatReadableDate(state.asOfDate);
@@ -122,12 +126,12 @@ export const TopBar: React.FC<{ userEmail?: string }> = () => {
           )}
         </TactileSurface>
 
-        {/* User Monogram Avatar (also opens Preferences) */}
+        {/* User Monogram Avatar (navigates to /settings) */}
         <button
           type="button"
-          onClick={openSettings}
+          onClick={() => router.push('/settings')}
           title={state.userEmail}
-          aria-label={`Open preferences (${state.userEmail})`}
+          aria-label={`Open settings (${state.userEmail})`}
           className="w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center text-xs font-semibold tracking-tight transition-opacity duration-150 hover:opacity-90"
           style={{
             backgroundColor: tokens.heroWashStart,

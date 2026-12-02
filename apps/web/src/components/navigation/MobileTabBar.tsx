@@ -22,9 +22,9 @@ function resolveActiveTabId(pathname: string): string {
 
 const ROUTE_BY_ID: Record<string, string> = {
   home: '/',
-  activity: '/transactions',
+  activity: '/activity',
   wallet: '/wallet',
-  contacts: '/ious',
+  contacts: '/contacts',
 };
 
 export const MobileTabBar: React.FC = () => {

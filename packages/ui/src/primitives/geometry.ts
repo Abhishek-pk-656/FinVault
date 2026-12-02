@@ -414,6 +414,10 @@ export function computeSpendingFlexibilityMetrics(
   const [fixedBps, flexibleBps] =
     totalMinor > 0n ? distributeBasisPoints([posFixed, posFlexible]) : [0, 0];
 
+  const fixedWhole =
+    totalMinor > 0n ? ((fixedBps! + 50) - ((fixedBps! + 50) % 100)) / 100 : 0;
+  const flexibleWhole = totalMinor > 0n ? 100 - fixedWhole : 0;
+
   return {
     fixedMinor: posFixed,
     flexibleMinor: posFlexible,
@@ -422,8 +426,8 @@ export function computeSpendingFlexibilityMetrics(
     flexibleBps: flexibleBps!,
     fixedPct: bpsToPercentNumber(fixedBps!),
     flexiblePct: bpsToPercentNumber(flexibleBps!),
-    fixedLabel: bpsToPercentLabel(fixedBps!),
-    flexibleLabel: bpsToPercentLabel(flexibleBps!),
+    fixedLabel: `${fixedWhole}%`,
+    flexibleLabel: `${flexibleWhole}%`,
   };
 }
 

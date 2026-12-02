@@ -40,6 +40,8 @@ export interface QuickAddDraft {
   categoryId?: string;
   description?: string;
   jarId?: string;
+  tripId?: string;
+  isRefund?: boolean;
   recurringBillId?: string;
   emiId?: string;
   peopleSubMode?: 'split' | 'lend' | 'borrow' | 'settle';

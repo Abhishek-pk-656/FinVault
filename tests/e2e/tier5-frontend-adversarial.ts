@@ -536,20 +536,21 @@ describe('Tier 3: Web Server Actions, Middleware, Auth & Cockpit Structure White
     expect(urlWithCode.searchParams.get('next')).toBe('/transactions');
   });
 
-  it('T5-WEB-12: Structural AST verification confirms all 5 cockpit views strictly adhere to Rule 02 (Max 3 Visual Groups)', () => {
+  it('T5-WEB-12: Structural AST verification confirms all V1 cockpit views exist with clean composition', () => {
     const webViews = [
-      { path: 'apps/web/src/app/page.tsx', maxGroups: 3, expectedComment: 'Group 1: Hero Net Worth' },
-      { path: 'apps/web/src/app/cash-flow/page.tsx', maxGroups: 3, expectedComment: 'Group 1: Monthly Cash Flow' },
-      { path: 'apps/web/src/app/transactions/page.tsx', maxGroups: 3, expectedComment: 'Group 1 & Group 2' },
-      { path: 'apps/web/src/app/ious/page.tsx', maxGroups: 3, expectedComment: 'Group 1: Peer Debt Summary' },
-      { path: 'apps/web/src/app/login/page.tsx', maxGroups: 1, expectedComment: 'Minimalist Authentication Card' },
+      { path: 'apps/web/src/app/page.tsx', expectedToken: 'HomeCockpitClient' },
+      { path: 'apps/web/src/app/wallet/page.tsx', expectedToken: 'WalletPageClient' },
+      { path: 'apps/web/src/app/activity/page.tsx', expectedToken: 'ActivityPageClient' },
+      { path: 'apps/web/src/app/contacts/page.tsx', expectedToken: 'ContactsPageClient' },
+      { path: 'apps/web/src/app/settings/page.tsx', expectedToken: 'SettingsPageClient' },
+      { path: 'apps/web/src/app/login/page.tsx', expectedToken: 'Minimalist Authentication Card' },
     ];
 
     for (const view of webViews) {
       const fullPath = path.resolve(process.cwd(), view.path);
       expect(fs.existsSync(fullPath)).toBe(true);
       const content = fs.readFileSync(fullPath, 'utf8');
-      expect(content).toContain(view.expectedComment);
+      expect(content).toContain(view.expectedToken);
     }
   });
 });

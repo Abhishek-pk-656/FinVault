@@ -137,3 +137,53 @@ export function formatCardDigitsGrouped(raw: string): string {
   if (!digits) return raw;
   return digits.replace(/(.{4})/g, '$1  ').trim();
 }
+
+export async function encryptGenericPayload(
+  passphrase: string,
+  payload: unknown
+): Promise<EncryptedVaultBlob> {
+  if (!passphrase || passphrase.length < 4) {
+    throw new Error('Passphrase must be at least 4 characters.');
+  }
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesGcmKey(passphrase, salt, ['encrypt']);
+  const encoded = new TextEncoder().encode(JSON.stringify(payload));
+  const encryptedBuffer = await globalThis.crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: toArrayBuffer(iv) },
+    key,
+    toArrayBuffer(encoded)
+  );
+  return {
+    ciphertext_b64: bytesToBase64(new Uint8Array(encryptedBuffer)),
+    iv_b64: bytesToBase64(iv),
+    salt_b64: bytesToBase64(salt),
+    kdf_version: 1,
+    key_version: 1,
+  };
+}
+
+export async function decryptGenericPayload<T = unknown>(
+  passphrase: string,
+  blob: Pick<EncryptedVaultBlob, 'ciphertext_b64' | 'iv_b64' | 'salt_b64'>
+): Promise<T> {
+  if (!passphrase) {
+    throw new Error('Passphrase is required to decrypt backup.');
+  }
+  const salt = base64ToBytes(blob.salt_b64);
+  const iv = base64ToBytes(blob.iv_b64);
+  const ciphertext = base64ToBytes(blob.ciphertext_b64);
+  const key = await deriveAesGcmKey(passphrase, salt, ['decrypt']);
+
+  try {
+    const decryptedBuffer = await globalThis.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: toArrayBuffer(iv) },
+      key,
+      toArrayBuffer(ciphertext)
+    );
+    const json = new TextDecoder().decode(new Uint8Array(decryptedBuffer));
+    return JSON.parse(json) as T;
+  } catch {
+    throw new Error('Incorrect backup passphrase or corrupted file.');
+  }
+}

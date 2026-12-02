@@ -144,6 +144,7 @@ export const QuickAddOverlay: React.FC = () => {
   // EMI state
   const [emiSubMode, setEmiSubMode] = useState<'pay' | 'new'>('pay');
   const [selectedEmiId, setSelectedEmiId] = useState<string>('');
+  const [emiForeclose, setEmiForeclose] = useState<boolean>(false);
   const [newEmiTitle, setNewEmiTitle] = useState<string>('');
   const [emiTenure, setEmiTenure] = useState<number>(6);
   const [emiInterestBps, setEmiInterestBps] = useState<number>(0);
@@ -190,15 +191,17 @@ export const QuickAddOverlay: React.FC = () => {
     setDescription(quickAddDraft?.description ?? '');
     setTransactionDate(state.asOfDate);
     setJarId(quickAddDraft?.jarId ?? '');
-    setTripId('');
+    setTripId(quickAddDraft?.tripId ?? '');
     setContactId(quickAddDraft?.contactId ?? '');
     setReceiptNote('');
     setRecurringBillId(quickAddDraft?.recurringBillId ?? '');
-    setIsRefund(false);
+    setIsRefund(Boolean(quickAddDraft?.isRefund));
 
     setPeopleSubMode(quickAddDraft?.peopleSubMode ?? 'split');
     const firstPerson = state.contacts.find((c) => c.type === 'person');
-    setSelectedContactIds(firstPerson ? [firstPerson.id] : []);
+    setSelectedContactIds(
+      quickAddDraft?.contactId ? [quickAddDraft.contactId] : firstPerson ? [firstPerson.id] : []
+    );
     setSelectedIouId(quickAddDraft?.iouId ?? '');
     setSplitMethod('equal');
     setDueDate('');
@@ -209,6 +212,7 @@ export const QuickAddOverlay: React.FC = () => {
       state.emis.find((e) => e.id === quickAddDraft?.emiId) ??
       state.emis.find((e) => e.status === 'active');
     setEmiSubMode('pay');
+    setEmiForeclose(false);
     setSelectedEmiId(activeEmi?.id ?? '');
     if (nextMode === 'emi' && activeEmi && !quickAddDraft?.amountMinor) {
       const bn = BigInt(activeEmi.installment_minor);
@@ -362,9 +366,53 @@ export const QuickAddOverlay: React.FC = () => {
               : p
           );
 
+          const transactions = [
+            {
+              id: res.transactionId || `tx-demo-${Date.now()}`,
+              user_id: prev.userId,
+              idempotency_key: `demo-${Date.now()}`,
+              transaction_date: transactionDate,
+              description: desc,
+              notes: receiptNote.trim() || null,
+              category_id: categoryId || null,
+              contact_id: contactId || null,
+              trip_id: tripId || null,
+              jar_id: chosenJarId,
+              emi_id: null,
+              is_refund: false,
+              is_reconciled: true,
+              is_deleted: false,
+              created_at: nowIso,
+              updated_at: nowIso,
+              version: '1',
+              entries: [
+                {
+                  id: `je-d-exp-${Date.now()}`,
+                  user_id: prev.userId,
+                  transaction_id: res.transactionId || `tx-demo-${Date.now()}`,
+                  account_id: 'acc-exp-general',
+                  amount_minor: amountMinor.toString(),
+                  direction: 'DEBIT' as const,
+                  created_at: nowIso,
+                },
+                {
+                  id: `je-d-wal-${Date.now()}`,
+                  user_id: prev.userId,
+                  transaction_id: res.transactionId || `tx-demo-${Date.now()}`,
+                  account_id: walletId,
+                  amount_minor: amountMinor.toString(),
+                  direction: 'CREDIT' as const,
+                  created_at: nowIso,
+                },
+              ],
+            },
+            ...prev.transactions,
+          ];
+
           return {
             ...prev,
             accounts,
+            transactions,
             jars,
             allocations,
             cardBillReserves,
@@ -475,6 +523,48 @@ export const QuickAddOverlay: React.FC = () => {
               }
               return { ...p, incomeMinor: (BigInt(p.incomeMinor) + amountMinor).toString() };
             }),
+            transactions: [
+              {
+                id: res.transactionId || `tx-demo-${Date.now()}`,
+                user_id: prev.userId,
+                idempotency_key: `demo-inc-${Date.now()}`,
+                transaction_date: transactionDate,
+                description: desc,
+                notes: null,
+                category_id: categoryId || null,
+                contact_id: contactId || null,
+                trip_id: null,
+                jar_id: null,
+                emi_id: null,
+                is_refund: isRefund,
+                is_reconciled: true,
+                is_deleted: false,
+                created_at: nowIso,
+                updated_at: nowIso,
+                version: '1',
+                entries: [
+                  {
+                    id: `je-inc-w-${Date.now()}`,
+                    user_id: prev.userId,
+                    transaction_id: res.transactionId || `tx-demo-${Date.now()}`,
+                    account_id: walletId,
+                    amount_minor: amountMinor.toString(),
+                    direction: 'DEBIT' as const,
+                    created_at: nowIso,
+                  },
+                  {
+                    id: `je-inc-c-${Date.now()}`,
+                    user_id: prev.userId,
+                    transaction_id: res.transactionId || `tx-demo-${Date.now()}`,
+                    account_id: isRefund ? 'acc-exp-general' : 'acc-inc-primary',
+                    amount_minor: amountMinor.toString(),
+                    direction: 'CREDIT' as const,
+                    created_at: nowIso,
+                  },
+                ],
+              },
+              ...prev.transactions,
+            ],
             lastSyncedAt: nowIso,
           }));
         } else {
@@ -508,6 +598,7 @@ export const QuickAddOverlay: React.FC = () => {
         }
         if (state.isDemoMode) {
           const nowIso = new Date().toISOString();
+          const txId = `tx-tr-${Date.now()}`;
           updateState((prev) => ({
             ...prev,
             accounts: prev.accounts.map((a) => {
@@ -521,6 +612,48 @@ export const QuickAddOverlay: React.FC = () => {
               }
               return a;
             }),
+            transactions: [
+              {
+                id: txId,
+                user_id: prev.userId,
+                idempotency_key: `demo-tr-${Date.now()}`,
+                transaction_date: transactionDate,
+                description: description.trim() || (toIsCreditCard ? `Pay ${toWallet?.name}` : 'Wallet Transfer'),
+                notes: null,
+                category_id: null,
+                contact_id: null,
+                trip_id: null,
+                jar_id: null,
+                emi_id: null,
+                is_refund: false,
+                is_reconciled: true,
+                is_deleted: false,
+                created_at: nowIso,
+                updated_at: nowIso,
+                version: '1',
+                entries: [
+                  {
+                    id: `je-tr-d-${Date.now()}`,
+                    user_id: prev.userId,
+                    transaction_id: txId,
+                    account_id: toWalletId,
+                    amount_minor: amountMinor.toString(),
+                    direction: 'DEBIT' as const,
+                    created_at: nowIso,
+                  },
+                  {
+                    id: `je-tr-c-${Date.now()}`,
+                    user_id: prev.userId,
+                    transaction_id: txId,
+                    account_id: walletId,
+                    amount_minor: amountMinor.toString(),
+                    direction: 'CREDIT' as const,
+                    created_at: nowIso,
+                  },
+                ],
+              },
+              ...prev.transactions,
+            ],
             cardBillReserves: toIsCreditCard
               ? prev.cardBillReserves.map((r) =>
                   r.credit_card_account_id === toWalletId && r.status === 'active'
@@ -638,6 +771,7 @@ export const QuickAddOverlay: React.FC = () => {
             emi_title: emi.title,
             wallet_account_id: walletId,
             amount_minor: amountMinor.toString(),
+            foreclose: emiForeclose,
           });
           if (!res.success) {
             setErrorMsg(res.error || 'Failed to pay EMI.');
@@ -645,6 +779,7 @@ export const QuickAddOverlay: React.FC = () => {
           }
           if (state.isDemoMode) {
             const nowIso = new Date().toISOString();
+            const txId = `tx-emi-${Date.now()}`;
             updateState((prev) => ({
               ...prev,
               accounts: prev.accounts.map((a) =>
@@ -654,14 +789,56 @@ export const QuickAddOverlay: React.FC = () => {
               ),
               emis: prev.emis.map((e) => {
                 if (e.id !== emi.id) return e;
-                const nextPaid = e.paid_installments + 1;
+                const nextPaid = emiForeclose ? e.total_installments : e.paid_installments + 1;
                 return {
                   ...e,
                   paid_installments: nextPaid,
-                  status: nextPaid >= e.total_installments ? 'closed' : 'active',
+                  status: emiForeclose ? 'foreclosed' : nextPaid >= e.total_installments ? 'closed' : 'active',
                   updated_at: nowIso,
                 };
               }),
+              transactions: [
+                {
+                  id: txId,
+                  user_id: prev.userId,
+                  idempotency_key: `demo-emi-${Date.now()}`,
+                  transaction_date: transactionDate,
+                  description: emiForeclose ? `EMI Foreclosure: ${emi.title}` : `EMI Installment: ${emi.title}`,
+                  notes: null,
+                  category_id: 'cat-bills',
+                  contact_id: null,
+                  trip_id: null,
+                  jar_id: null,
+                  emi_id: emi.id,
+                  is_refund: false,
+                  is_reconciled: true,
+                  is_deleted: false,
+                  created_at: nowIso,
+                  updated_at: nowIso,
+                  version: '1',
+                  entries: [
+                    {
+                      id: `je-emi-e-${Date.now()}`,
+                      user_id: prev.userId,
+                      transaction_id: txId,
+                      account_id: 'acc-exp-general',
+                      amount_minor: amountMinor.toString(),
+                      direction: 'DEBIT' as const,
+                      created_at: nowIso,
+                    },
+                    {
+                      id: `je-emi-w-${Date.now()}`,
+                      user_id: prev.userId,
+                      transaction_id: txId,
+                      account_id: walletId,
+                      amount_minor: amountMinor.toString(),
+                      direction: 'CREDIT' as const,
+                      created_at: nowIso,
+                    },
+                  ],
+                },
+                ...prev.transactions,
+              ],
               lastSyncedAt: nowIso,
             }));
           } else {
@@ -1412,11 +1589,23 @@ export const QuickAddOverlay: React.FC = () => {
               selectedEmiId={selectedEmiId}
               onSelectEmi={(emi) => {
                 setSelectedEmiId(emi.id);
+                setEmiForeclose(false);
                 const bn = BigInt(emi.installment_minor);
                 const whole = bn / 100n;
                 const frac = bn % 100n;
                 setAmountInput(frac === 0n ? whole.toString() : `${whole}.${frac.toString().padStart(2, '0')}`);
                 if (emi.account_id) setWalletId(emi.account_id);
+              }}
+              foreclose={emiForeclose}
+              onToggleForeclose={(next) => {
+                setEmiForeclose(next);
+                const emi = state.emis.find((e) => e.id === selectedEmiId);
+                if (!emi) return;
+                const remCount = BigInt(Math.max(1, emi.total_installments - emi.paid_installments));
+                const bn = next ? BigInt(emi.installment_minor) * remCount : BigInt(emi.installment_minor);
+                const whole = bn / 100n;
+                const frac = bn % 100n;
+                setAmountInput(frac === 0n ? whole.toString() : `${whole}.${frac.toString().padStart(2, '0')}`);
               }}
               wallets={assetWallets}
               selectedWalletId={walletId}

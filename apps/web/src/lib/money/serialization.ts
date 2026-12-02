@@ -195,6 +195,34 @@ export interface SerializedTrip {
   deleted_at?: string | null;
 }
 
+export interface SerializedTripParticipant {
+  id: string;
+  user_id: string;
+  trip_id: string;
+  contact_id?: string | null;
+  display_name: string;
+  is_self: boolean;
+  version: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface SerializedTripSplit {
+  id: string;
+  user_id: string;
+  trip_id: string;
+  transaction_id: string;
+  participant_id: string;
+  paid_minor: string;
+  owed_minor: string;
+  split_method: string;
+  version: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
 export interface SerializedRecurringBill {
   id: string;
   user_id: string;
@@ -304,6 +332,8 @@ export interface SerializedV1CockpitState {
   categories: SerializedCategory[];
   contacts: SerializedContact[];
   trips: SerializedTrip[];
+  tripParticipants: SerializedTripParticipant[];
+  tripSplits: SerializedTripSplit[];
   recurringBills: SerializedRecurringBill[];
   emis: SerializedEmi[];
   vaultSecrets: SerializedVaultSecret[];

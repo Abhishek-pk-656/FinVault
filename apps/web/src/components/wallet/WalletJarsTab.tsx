@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, PauseCircle, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, PauseCircle, Plus, ShoppingBag, X } from 'lucide-react';
 import {
   LiquidFillJar,
   SlidingSegmentedControl,
@@ -18,6 +18,7 @@ import {
   createJarAction,
   reorderJarsAction,
   topUpJarAction,
+  withdrawFromJarAction,
 } from '../../lib/supabase/actions';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 
@@ -25,7 +26,8 @@ export const WalletJarsTab: React.FC = () => {
   const router = useRouter();
   const { tokens } = useFinVaultTheme();
   const { isPrivacyMasked, privacyStyle } = usePrivacyMode();
-  const { state, updateState, jarStates, currencyCode, numberFormat } = useFinVaultWorkspace();
+  const { state, updateState, jarStates, currencyCode, numberFormat, openQuickAdd } =
+    useFinVaultWorkspace();
 
   const assetAccounts = state.accounts.filter(
     (a) => a.type === 'ASSET' && !a.is_archived && !a.name.toLowerCase().includes('clearing')
@@ -44,6 +46,9 @@ export const WalletJarsTab: React.FC = () => {
   const [addFundsAmt, setAddFundsAmt] = useState('1000');
 
   const [detailJar, setDetailJar] = useState<JarPriorityState | null>(null);
+  const [withdrawAmt, setWithdrawAmt] = useState('500');
+  const [withdrawAccId, setWithdrawAccId] = useState(assetAccounts[0]?.id ?? '');
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   const fmt = (minor: bigint) =>
     formatCurrencyMinor(minor, { currencyCode, numberFormat, privacyMasked: isPrivacyMasked });
@@ -199,6 +204,52 @@ export const WalletJarsTab: React.FC = () => {
       router.refresh();
     }
     setAddFundsJarId(null);
+  };
+
+  const handleWithdrawToFree = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detailJar || !withdrawAccId) return;
+    const subMinor = parseDecimalToMinor(withdrawAmt, 2);
+    if (subMinor <= 0n) return;
+    setIsWithdrawing(true);
+    try {
+      const res = await withdrawFromJarAction({
+        jar_id: detailJar.jarId,
+        account_id: withdrawAccId,
+        amount_minor: subMinor.toString(),
+      });
+      if (!res.success) return;
+
+      if (state.isDemoMode) {
+        const nowIso = new Date().toISOString();
+        updateState((prev) => {
+          let rem = subMinor;
+          const allocations = prev.allocations.map((al) => {
+            if (al.jar_id !== detailJar.jarId || al.deleted_at || rem <= 0n) return al;
+            const cur = BigInt(al.allocated_minor);
+            const take = cur > rem ? rem : cur;
+            rem -= take;
+            return { ...al, allocated_minor: (cur - take).toString(), updated_at: nowIso };
+          });
+          return {
+            ...prev,
+            jars: prev.jars.map((j) => {
+              if (j.id !== detailJar.jarId) return j;
+              const cur = BigInt(j.allocated_amount_minor);
+              const next = cur > subMinor ? cur - subMinor : 0n;
+              return { ...j, allocated_amount_minor: next.toString(), updated_at: nowIso };
+            }),
+            allocations,
+            lastSyncedAt: nowIso,
+          };
+        });
+      } else {
+        router.refresh();
+      }
+      setDetailJar(null);
+    } finally {
+      setIsWithdrawing(false);
+    }
   };
 
   return (
@@ -599,6 +650,73 @@ export const WalletJarsTab: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            <TactileSurface
+              onClick={() => {
+                const jid = detailJar.jarId;
+                setDetailJar(null);
+                openQuickAdd({ mode: 'expense', jarId: jid });
+              }}
+              className="w-full h-11 rounded-[14px] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              style={{ backgroundColor: tokens.accent, color: tokens.onAccent }}
+            >
+              <ShoppingBag size={14} />
+              <span>Spend from Jar</span>
+              <ArrowUpRight size={13} />
+            </TactileSurface>
+
+            <form
+              onSubmit={(e) => void handleWithdrawToFree(e)}
+              className="pt-3 space-y-2.5"
+              style={{ borderTop: `1px solid ${tokens.divider}` }}
+            >
+              <span className="text-xs font-semibold block" style={{ color: tokens.inkSecondary }}>
+                Withdraw to Free Cash
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={withdrawAccId}
+                  onChange={(e) => setWithdrawAccId(e.target.value)}
+                  className="rounded-xl px-2.5 py-2 text-xs"
+                  style={{
+                    backgroundColor: tokens.recessed,
+                    border: `1px solid ${tokens.cardBorder}`,
+                    color: tokens.inkPrimary,
+                  }}
+                >
+                  {assetAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label="Withdraw amount"
+                  value={withdrawAmt}
+                  onChange={(e) => setWithdrawAmt(e.target.value)}
+                  className="rounded-xl px-3 py-2 text-xs font-semibold tabular-nums"
+                  style={{
+                    backgroundColor: tokens.recessed,
+                    border: `1px solid ${tokens.cardBorder}`,
+                    color: tokens.inkPrimary,
+                  }}
+                />
+              </div>
+              <TactileSurface
+                type="submit"
+                disabled={isWithdrawing}
+                className="w-full h-10 rounded-[14px] text-xs font-semibold"
+                style={{
+                  backgroundColor: tokens.recessed,
+                  border: `1px solid ${tokens.cardBorder}`,
+                  color: tokens.inkPrimary,
+                }}
+              >
+                {isWithdrawing ? 'Releasing...' : 'Withdraw to Free'}
+              </TactileSurface>
+            </form>
           </div>
         </div>
       )}

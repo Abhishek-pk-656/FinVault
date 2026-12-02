@@ -8,6 +8,7 @@ import {
   SlidingSegmentedControl,
   SmoothCollapsible,
   TactileSurface,
+  TactileSwitch,
   formatCurrencyMinor,
   useFinVaultTheme,
   usePrivacyMode,
@@ -283,7 +284,7 @@ export const QuickAddPeopleSection: React.FC<QuickAddPeopleSectionProps> = ({
         <span className="text-xs font-medium" style={{ color: tokens.inkSecondary }}>
           Wallet
         </span>
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
           {wallets.map((w) => {
             const active = w.id === selectedWalletId;
             return (
@@ -403,6 +404,8 @@ interface QuickAddEmiSectionProps {
   emis: SerializedEmi[];
   selectedEmiId: string;
   onSelectEmi: (emi: SerializedEmi) => void;
+  foreclose: boolean;
+  onToggleForeclose: (next: boolean) => void;
   wallets: SerializedAccount[];
   selectedWalletId: string;
   onSelectWallet: (id: string) => void;
@@ -423,6 +426,8 @@ export const QuickAddEmiSection: React.FC<QuickAddEmiSectionProps> = ({
   emis,
   selectedEmiId,
   onSelectEmi,
+  foreclose,
+  onToggleForeclose,
   wallets,
   selectedWalletId,
   onSelectWallet,
@@ -502,6 +507,30 @@ export const QuickAddEmiSection: React.FC<QuickAddEmiSectionProps> = ({
                   </TactileSurface>
                 );
               })}
+
+              {selectedEmiId && (
+                <div
+                  className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  style={{
+                    backgroundColor: tokens.recessed,
+                    border: `1px solid ${tokens.cardBorder}`,
+                  }}
+                >
+                  <div>
+                    <div className="text-xs font-semibold" style={{ color: tokens.inkPrimary }}>
+                      Prepay / Close Full EMI
+                    </div>
+                    <div className="text-[11px]" style={{ color: tokens.inkSecondary }}>
+                      Pay remaining balance and mark plan closed
+                    </div>
+                  </div>
+                  <TactileSwitch
+                    checked={foreclose}
+                    onCheckedChange={onToggleForeclose}
+                    ariaLabel="Prepay full EMI"
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -584,7 +613,7 @@ export const QuickAddEmiSection: React.FC<QuickAddEmiSectionProps> = ({
         <span className="text-xs font-medium" style={{ color: tokens.inkSecondary }}>
           {emiSubMode === 'pay' ? 'Pay From Wallet' : 'Linked Wallet'}
         </span>
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
           {wallets.map((w) => {
             const active = w.id === selectedWalletId;
             return (

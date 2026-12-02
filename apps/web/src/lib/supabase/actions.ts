@@ -6,7 +6,9 @@ import { createActionClient } from './action';
 import { validateTransactionEntries } from '../validation/double-entry';
 import type {
   AccountType,
+  BillCadence,
   EmiStatus,
+  ExpenseNature,
   IOUDirection,
   JarType,
   ThemeMode,
@@ -55,6 +57,9 @@ function revalidateCockpitPaths() {
   revalidatePath('/', 'layout');
   revalidatePath('/');
   revalidatePath('/wallet');
+  revalidatePath('/activity');
+  revalidatePath('/contacts');
+  revalidatePath('/settings');
   revalidatePath('/transactions');
   revalidatePath('/cash-flow');
   revalidatePath('/ious');
@@ -1075,4 +1080,451 @@ export async function signOutAction() {
   await supabase.auth.signOut();
   revalidateCockpitPaths();
   return { success: true };
+}
+
+export async function updateTransactionAction(input: {
+  id: string;
+  description: string;
+  transaction_date: string;
+  category_id?: string | null;
+  notes?: string | null;
+  is_refund?: boolean;
+}) {
+  try {
+    const trimmed = input.description.trim();
+    if (!trimmed) return { success: false, error: 'Description is required.' };
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    const { error } = await supabase
+      .from('transactions')
+      .update({
+        description: trimmed,
+        transaction_date: input.transaction_date,
+        category_id: input.category_id ?? null,
+        notes: input.notes ?? null,
+        is_refund: Boolean(input.is_refund),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.id)
+      .eq('user_id', user.id);
+
+    if (error) return { success: false, error: error.message };
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update transaction.' };
+  }
+}
+
+export async function deleteTransactionAction(input: { id: string }) {
+  try {
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    const { data: tx } = await supabase
+      .from('transactions')
+      .select('id, description, journal_entries(account_id, amount_minor, direction)')
+      .eq('id', input.id)
+      .eq('user_id', user.id)
+      .single();
+
+    if (tx && Array.isArray(tx.journal_entries) && tx.journal_entries.length >= 2) {
+      const reversalEntries = tx.journal_entries.map((je: any) => ({
+        account_id: je.account_id as string,
+        amount_minor: BigInt(je.amount_minor ?? '0'),
+        direction: (je.direction === 'DEBIT' ? 'CREDIT' : 'DEBIT') as 'DEBIT' | 'CREDIT',
+      }));
+
+      await postBalancedEntries(supabase, {
+        transactionDate: new Date().toISOString().slice(0, 10),
+        description: `Reversal: ${tx.description}`,
+        notes: `Reversed deleted transaction ${tx.id}`,
+        entries: reversalEntries,
+      });
+    }
+
+    await supabase
+      .from('transactions')
+      .update({ is_deleted: true, updated_at: new Date().toISOString() })
+      .eq('id', input.id)
+      .eq('user_id', user.id);
+
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete transaction.' };
+  }
+}
+
+export async function withdrawFromJarAction(input: {
+  jar_id: string;
+  account_id: string;
+  amount_minor: string;
+}) {
+  try {
+    const subMinor = parseStrictPositiveMinor(input.amount_minor, 'amount_minor');
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    const { data: jar } = await supabase
+      .from('sinking_funds')
+      .select('allocated_amount_minor')
+      .eq('id', input.jar_id)
+      .single();
+
+    if (jar) {
+      const cur = BigInt(jar.allocated_amount_minor ?? '0');
+      const next = cur > subMinor ? cur - subMinor : 0n;
+      await supabase
+        .from('sinking_funds')
+        .update({
+          allocated_amount_minor: next.toString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', input.jar_id);
+    }
+
+    const { data: allocs } = await supabase
+      .from('sinking_fund_allocations')
+      .select('id, account_id, allocated_minor')
+      .eq('jar_id', input.jar_id)
+      .is('deleted_at', null);
+
+    let remaining = subMinor;
+    const orderedAllocs = (allocs ?? []).sort((a: any, b: any) =>
+      a.account_id === input.account_id ? -1 : b.account_id === input.account_id ? 1 : 0
+    );
+
+    for (const alloc of orderedAllocs) {
+      if (remaining <= 0n) break;
+      const curAlloc = BigInt(alloc.allocated_minor ?? '0');
+      const deduct = curAlloc > remaining ? remaining : curAlloc;
+      remaining -= deduct;
+      await supabase
+        .from('sinking_fund_allocations')
+        .update({
+          allocated_minor: (curAlloc - deduct).toString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', alloc.id);
+    }
+
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to withdraw from Jar.' };
+  }
+}
+
+export async function spendFromJarAction(input: {
+  jar_id: string;
+  amount_minor: string;
+}) {
+  try {
+    const spendMinor = parseStrictPositiveMinor(input.amount_minor, 'amount_minor');
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    const { data: jar } = await supabase
+      .from('sinking_funds')
+      .select('allocated_amount_minor, spent_minor')
+      .eq('id', input.jar_id)
+      .single();
+
+    if (jar) {
+      const curAlloc = BigInt(jar.allocated_amount_minor ?? '0');
+      const curSpent = BigInt(jar.spent_minor ?? '0');
+      const nextAlloc = curAlloc > spendMinor ? curAlloc - spendMinor : 0n;
+      await supabase
+        .from('sinking_funds')
+        .update({
+          allocated_amount_minor: nextAlloc.toString(),
+          spent_minor: (curSpent + spendMinor).toString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', input.jar_id);
+    }
+
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to spend from Jar.' };
+  }
+}
+
+export async function writeOffIouAction(input: { iou_id: string }) {
+  try {
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    const { error } = await supabase
+      .from('iou_records')
+      .update({
+        remaining_balance_minor: '0',
+        status: 'WRITTEN_OFF',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.iou_id)
+      .eq('user_id', user.id);
+
+    if (error) return { success: false, error: error.message };
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to write off balance.' };
+  }
+}
+
+export async function createTripAction(input: {
+  name: string;
+  linked_jar_id?: string | null;
+  participant_contacts: Array<{ contact_id?: string | null; display_name: string; is_self?: boolean }>;
+}) {
+  try {
+    const trimmed = input.name.trim();
+    if (!trimmed) return { success: false, error: 'Trip name is required.' };
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, id: `trip-${crypto.randomUUID()}`, mode: 'demo' as const };
+    }
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const { data: trip, error } = await supabase
+      .from('trips')
+      .insert({
+        user_id: user.id,
+        name: trimmed,
+        status: 'active',
+        linked_jar_id: input.linked_jar_id ?? null,
+        start_date: todayIso,
+      })
+      .select('id')
+      .single();
+
+    if (error || !trip) return { success: false, error: error?.message || 'Failed to create Trip.' };
+
+    const rows = input.participant_contacts.map((p) => ({
+      user_id: user.id,
+      trip_id: trip.id,
+      contact_id: p.contact_id ?? null,
+      display_name: p.display_name,
+      is_self: Boolean(p.is_self),
+    }));
+
+    if (rows.length > 0) {
+      await supabase.from('trip_participants').insert(rows);
+    }
+
+    revalidateCockpitPaths();
+    return { success: true, id: trip.id as string, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to create Trip.' };
+  }
+}
+
+export async function upsertCategoryAction(input: {
+  id?: string;
+  name: string;
+  type: 'expense' | 'income';
+  expense_nature: ExpenseNature;
+  icon_name?: string;
+  color_token?: string;
+  monthly_cap_minor?: string | null;
+}) {
+  try {
+    const trimmed = input.name.trim();
+    if (!trimmed) return { success: false, error: 'Category name is required.' };
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, id: input.id || `cat-${crypto.randomUUID()}`, mode: 'demo' as const };
+    }
+
+    if (input.id && !input.id.startsWith('cat-')) {
+      const { error } = await supabase
+        .from('categories')
+        .update({
+          name: trimmed,
+          expense_nature: input.expense_nature,
+          icon_name: input.icon_name ?? 'tag',
+          color_token: input.color_token ?? '#2E7D4F',
+          monthly_cap_minor: input.monthly_cap_minor ?? null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', input.id)
+        .eq('user_id', user.id);
+
+      if (error) return { success: false, error: error.message };
+      revalidateCockpitPaths();
+      return { success: true, id: input.id, mode: 'supabase' as const };
+    }
+
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({
+        user_id: user.id,
+        name: trimmed,
+        type: input.type,
+        expense_nature: input.expense_nature,
+        icon_name: input.icon_name ?? 'tag',
+        color_token: input.color_token ?? '#2E7D4F',
+        monthly_cap_minor: input.monthly_cap_minor ?? null,
+        is_system: false,
+      })
+      .select('id')
+      .single();
+
+    if (error) return { success: false, error: error.message };
+    revalidateCockpitPaths();
+    return { success: true, id: data.id as string, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save category.' };
+  }
+}
+
+export async function upsertRecurringBillAction(input: {
+  id?: string;
+  title: string;
+  contact_id?: string | null;
+  account_id?: string | null;
+  category_id?: string | null;
+  amount_minor: string;
+  is_variable?: boolean;
+  cadence: BillCadence;
+  due_day: number;
+  next_due_date: string;
+  is_active?: boolean;
+}) {
+  try {
+    const trimmed = input.title.trim();
+    if (!trimmed) return { success: false, error: 'Bill title is required.' };
+    const amt = parseNonNegativeMinor(input.amount_minor, 'amount_minor');
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, id: input.id || `bill-${crypto.randomUUID()}`, mode: 'demo' as const };
+    }
+
+    if (input.id) {
+      const { error } = await supabase
+        .from('recurring_bills')
+        .update({
+          title: trimmed,
+          contact_id: input.contact_id ?? null,
+          account_id: input.account_id ?? null,
+          category_id: input.category_id ?? null,
+          amount_minor: amt.toString(),
+          is_variable: Boolean(input.is_variable),
+          cadence: input.cadence,
+          due_day: input.due_day,
+          next_due_date: input.next_due_date,
+          is_active: input.is_active ?? true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', input.id)
+        .eq('user_id', user.id);
+
+      if (error) return { success: false, error: error.message };
+      revalidateCockpitPaths();
+      return { success: true, id: input.id, mode: 'supabase' as const };
+    }
+
+    const { data, error } = await supabase
+      .from('recurring_bills')
+      .insert({
+        user_id: user.id,
+        title: trimmed,
+        contact_id: input.contact_id ?? null,
+        account_id: input.account_id ?? null,
+        category_id: input.category_id ?? null,
+        amount_minor: amt.toString(),
+        is_variable: Boolean(input.is_variable),
+        cadence: input.cadence,
+        due_day: input.due_day,
+        next_due_date: input.next_due_date,
+        is_active: input.is_active ?? true,
+      })
+      .select('id')
+      .single();
+
+    if (error) return { success: false, error: error.message };
+    revalidateCockpitPaths();
+    return { success: true, id: data.id as string, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save recurring bill.' };
+  }
+}
+
+export async function reencryptVaultSecretsAction(
+  updates: Array<{
+    id: string;
+    ciphertext_b64: string;
+    iv_b64: string;
+    salt_b64: string;
+    kdf_version: number;
+    key_version: number;
+  }>
+) {
+  try {
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    for (const u of updates) {
+      await supabase
+        .from('vault_secrets')
+        .update({
+          ciphertext_b64: u.ciphertext_b64,
+          iv_b64: u.iv_b64,
+          salt_b64: u.salt_b64,
+          kdf_version: u.kdf_version,
+          key_version: u.key_version,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', u.id)
+        .eq('user_id', user.id);
+    }
+
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update encrypted cards.' };
+  }
+}
+
+export async function updateQuickRepeatAction(
+  entries: Array<{ label: string; category_id?: string | null; amount_minor?: string | null; account_id?: string | null }>
+) {
+  try {
+    const { supabase, user, isDemo } = await getAuthenticatedActionContext();
+    if (isDemo || !user) {
+      return { success: true, mode: 'demo' as const };
+    }
+
+    await supabase
+      .from('user_settings')
+      .upsert(
+        {
+          user_id: user.id,
+          quick_repeat_json: entries,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+
+    revalidateCockpitPaths();
+    return { success: true, mode: 'supabase' as const };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update quick repeat presets.' };
+  }
 }
