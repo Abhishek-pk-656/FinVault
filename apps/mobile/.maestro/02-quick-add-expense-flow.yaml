@@ -1,0 +1,34 @@
+appId: com.finvault.app
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "home-heading"
+    timeout: 15000
+- tapOn:
+    id: "dock-quick-add-btn"
+- extendedWaitUntil:
+    visible:
+      id: "quick-add-modal"
+    timeout: 8000
+- tapOn:
+    id: "keypad-2"
+- tapOn:
+    id: "keypad-5"
+- tapOn:
+    id: "keypad-0"
+- tapOn:
+    id: "quick-add-description-input"
+- inputText: "Blue Tokai Pour Over"
+- hideKeyboard
+- tapOn:
+    id: "quick-add-save-btn"
+- extendedWaitUntil:
+    visible:
+      id: "home-heading"
+    timeout: 10000
+- assertVisible:
+    id: "hero-safe-to-spend-card"
+- assertVisible:
+    id: "sync-status-badge"

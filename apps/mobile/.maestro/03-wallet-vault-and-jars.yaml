@@ -1,0 +1,52 @@
+appId: com.finvault.app
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "home-heading"
+    timeout: 15000
+- tapOn:
+    id: "tab-wallet"
+- extendedWaitUntil:
+    visible:
+      id: "wallet-heading"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "card-vault-unlock-btn"
+    direction: DOWN
+- tapOn:
+    id: "card-vault-unlock-btn"
+- extendedWaitUntil:
+    visible:
+      id: "card-vault-modal"
+    timeout: 10000
+- tapOn:
+    id: "card-vault-close-btn"
+- extendedWaitUntil:
+    visible:
+      id: "wallet-heading"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "wallet-subtab-jars"
+    direction: UP
+- tapOn:
+    id: "wallet-subtab-jars"
+- extendedWaitUntil:
+    visible:
+      id: "jar-card-0"
+    timeout: 8000
+- tapOn:
+    id: "wallet-subtab-emis"
+- extendedWaitUntil:
+    visible:
+      id: "emi-card-0"
+    timeout: 8000
+- tapOn:
+    id: "wallet-subtab-accounts"
+- extendedWaitUntil:
+    visible:
+      id: "wallet-account-row-0"
+    timeout: 8000

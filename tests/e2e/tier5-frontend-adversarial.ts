@@ -864,12 +864,14 @@ describe('Tier 5 Suite 4: Mobile Formatters, SQLite Adapter, Biometrics & Screen
     expect(liquid).toBe(1700000n); // Safe-To-Spend (Physical Cash + Checking Bank, Mutual funds excluded)
   });
 
-  it('T5-MOB-08: Structural AST verification confirms all 5 mobile screens adhere strictly to Rule 02 (Max 3 Visual Groups)', () => {
+  it('T5-MOB-08: Structural AST verification confirms all V1 mobile screens adhere strictly to Rule 02 (Max 3 Visual Groups)', () => {
     const mobileScreens = [
-      { path: 'apps/mobile/src/screens/NetWorthScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
-      { path: 'apps/mobile/src/screens/CashFlowScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
-      { path: 'apps/mobile/src/screens/TransactionEntryScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2'] },
-      { path: 'apps/mobile/src/screens/IOUTrackerScreen.tsx', expectedGroups: ['Visual Group 1'] },
+      { path: 'apps/mobile/src/screens/HomeScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
+      { path: 'apps/mobile/src/screens/WalletScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
+      { path: 'apps/mobile/src/screens/ActivityScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
+      { path: 'apps/mobile/src/screens/ContactsScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
+      { path: 'apps/mobile/src/screens/SettingsScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
+      { path: 'apps/mobile/src/screens/auth/LoginScreen.tsx', expectedGroups: ['Visual Group 1', 'Visual Group 2', 'Visual Group 3'] },
       { path: 'apps/mobile/src/screens/auth/BiometricLockScreen.tsx', expectedGroups: ['lockCard'] },
     ];
 

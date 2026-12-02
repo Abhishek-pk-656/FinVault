@@ -1,25 +1,31 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import { useFinVaultDatabase } from '../providers/DatabaseProvider';
 import { useAuth } from '../providers/AuthProvider';
+import { useMobileTheme } from '../providers/MobileThemeProvider';
 import { resolveAuthGateScreen } from '../lib/auth/auth-gate';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { BiometricLockScreen } from '../screens/auth/BiometricLockScreen';
 import { TabNavigator } from './TabNavigator';
-import { TOKENS } from '../lib/theme/tokens';
 
 export const RootNavigator: React.FC = () => {
   const { isReady, isProvisioned, error } = useFinVaultDatabase();
-  const { session, isAuthLoading, isBiometricUnlocked, unlockBiometrics } = useAuth();
+  const {
+    session,
+    isAuthLoading,
+    isBiometricUnlocked,
+    isOfflineGuest,
+    unlockBiometrics,
+  } = useAuth();
+  const { tokens } = useMobileTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  // Propagate SQLite database initialization error to ErrorBoundary
   if (error) {
     throw error;
   }
 
   const activeScreen = resolveAuthGateScreen({
-    isInitializing: !isReady || isAuthLoading || (Boolean(session) && !isProvisioned),
+    isInitializing: !isReady || isAuthLoading || ((Boolean(session) || isOfflineGuest) && !isProvisioned),
     hasSession: Boolean(session),
     isBiometricUnlocked,
     isDev: typeof __DEV__ !== 'undefined' ? __DEV__ : false,
@@ -29,10 +35,10 @@ export const RootNavigator: React.FC = () => {
   useEffect(() => {
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: TOKENS.motion.durationMs,
+      duration: 150,
       useNativeDriver: true,
     }).start();
-  }, [activeScreen, fadeAnim]);
+  }, [activeScreen, isOfflineGuest, fadeAnim]);
 
   const handleUnlockSuccess = () => {
     Animated.timing(fadeAnim, {
@@ -51,16 +57,19 @@ export const RootNavigator: React.FC = () => {
 
   if (activeScreen === 'LOADING') {
     return (
-      <View testID="mobile-loading-screen" style={[styles.container, styles.loadingCenter]}>
-        <ActivityIndicator size="large" color={TOKENS.colors.softMint} />
+      <View
+        testID="mobile-loading-screen"
+        style={[styles.container, styles.loadingCenter, { backgroundColor: tokens.canvas }]}
+      >
+        <ActivityIndicator size="large" color={tokens.accent} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: tokens.canvas }]}>
       <Animated.View style={[styles.inner, { opacity: fadeAnim }]}>
-        {activeScreen === 'LOGIN' && <LoginScreen />}
+        {activeScreen === 'LOGIN' && (isOfflineGuest ? <TabNavigator /> : <LoginScreen />)}
         {activeScreen === 'BIOMETRIC_LOCK' && (
           <BiometricLockScreen onUnlockSuccess={handleUnlockSuccess} />
         )}
@@ -73,7 +82,6 @@ export const RootNavigator: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: TOKENS.colors.obsidianCarbon,
   },
   loadingCenter: {
     justifyContent: 'center',

@@ -5,10 +5,10 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "scheme": "finvault",
     "splash": {
-      "backgroundColor": "#040A0A"
+      "backgroundColor": "#F5F2EB"
     },
     "plugins": [
       [
@@ -17,11 +17,12 @@
           "faceIDPermission": "Allow FinVault to authenticate using Face ID or biometrics"
         }
       ],
-      "./plugins/with-ipv4-gradle.js"
+      "./plugins/with-ipv4-gradle.js",
+      "expo-font"
     ],
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#040A0A"
+        "backgroundColor": "#F5F2EB"
       },
       "package": "com.finvault.app",
       "permissions": [

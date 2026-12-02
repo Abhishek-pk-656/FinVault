@@ -1,40 +1,75 @@
-/**
- * Venzer Botanical Minimalist Design Tokens (Mobile)
- * 
- * Strict compliance with FinVault Design System & Rule 02:
- * - Palette: Obsidian Carbon (#040A0A), Soft Mint (#DEEEDA), Moss Celadon (#C7E0BA),
- *            Olive Leaf (#7AAA4A), Sage Slate (#90A999), Slate Base (#38424C), Alert Coral (#E06A55)
- * - Container radius: 24px
- * - Control radius: 12px
- * - Motion duration: <= 180ms (150ms default)
- * - Maximum visual groups: 3 per viewport
- * - Maximum row attributes: 3 per list item
- */
+import {
+  organicPaperLight,
+  warmOrganicDark,
+  livelyDataPalette,
+  livelyDataColors,
+  radii,
+  spacing,
+  typography,
+  themeTransitionSpec,
+  resolveThemePalette,
+  type ThemeMode,
+  type ResolvedTheme,
+  type FinVaultThemePalette,
+} from '@finvault/ui/tokens';
+
+export {
+  organicPaperLight,
+  warmOrganicDark,
+  livelyDataPalette,
+  livelyDataColors,
+  radii,
+  spacing,
+  typography,
+  themeTransitionSpec,
+  resolveThemePalette,
+  type ThemeMode,
+  type ResolvedTheme,
+  type FinVaultThemePalette,
+};
+
+export const FONT_FAMILIES = {
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semibold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_700Bold',
+  extrabold: 'PlusJakartaSans_800ExtraBold',
+  mono: 'monospace',
+} as const;
 
 export const TOKENS = {
   colors: {
-    obsidianCarbon: '#040A0A', // Background base
-    softMint: '#DEEEDA',       // Primary surface, card background
-    mossCeladon: '#C7E0BA',    // Secondary accents, borders, chips
-    oliveLeaf: '#7AAA4A',      // Primary action, success, balanced indicator
-    sageSlate: '#90A999',      // Muted text, secondary icons, timestamps
-    slateBase: '#38424C',      // High contrast text on light surface, dividers
-    alert: '#E06A55',          // Ledger imbalance, debts, critical warnings
-    white: '#FFFFFF',
+    // Organic Paper Light & Warm Organic Dark semantics
+    canvasLight: organicPaperLight.canvas,
+    canvasDark: warmOrganicDark.canvas,
+    accentLight: organicPaperLight.accent,
+    accentDark: warmOrganicDark.accent,
+    // Legacy property aliases preserved for test compatibility during transition
+    obsidianCarbon: warmOrganicDark.canvas,
+    softMint: organicPaperLight.heroWashStart,
+    mossCeladon: organicPaperLight.heroBorder,
+    oliveLeaf: organicPaperLight.accent,
+    sageSlate: organicPaperLight.inkSecondary,
+    slateBase: organicPaperLight.inkPrimary,
+    alert: organicPaperLight.alert,
+    white: organicPaperLight.card,
     transparent: 'transparent',
   },
   radii: {
-    container: 24,             // 24px container radius
-    control: 12,               // 12px control radius for buttons/inputs
-    pill: 9999,                // Pill badges
+    container: radii.xl,
+    cardSm: radii.cardSm,
+    control: radii.md,
+    cta: radii.cta,
+    pill: radii.pill,
   },
   motion: {
-    durationMs: 150,           // strictly <= 180ms ease-out
+    durationMs: 160,
   },
   layout: {
-    maxVisualGroups: 3,        // Maximum 3 visual component groups per view
-    maxRowAttributes: 3,       // Maximum 3 data attributes per list row
+    maxVisualGroups: 3,
+    maxRowAttributes: 3,
+    dockBottomClearance: 115,
   },
 } as const;
 
-export type ThemeTokens = typeof TOKENS;
+export type ThemeTokens = FinVaultThemePalette;

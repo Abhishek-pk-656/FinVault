@@ -30,6 +30,11 @@
       "import": "./src/utils/currency.ts",
       "default": "./src/utils/currency.ts"
     },
+    "./money": {
+      "types": "./src/utils/money.ts",
+      "import": "./src/utils/money.ts",
+      "default": "./src/utils/money.ts"
+    },
     "./geometry": {
       "types": "./src/primitives/geometry.ts",
       "import": "./src/primitives/geometry.ts",

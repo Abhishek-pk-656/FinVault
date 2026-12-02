@@ -3,12 +3,11 @@ import * as SQLite from 'expo-sqlite';
 import {
   initDatabase,
   ClientLedgerOperations,
-  OutboxQueueManager,
   executeDeltaSync,
-  generateUUID,
   type SQLiteStorageAdapter,
 } from '@finvault/sync-engine';
 import { ExpoSQLiteAdapter } from '../lib/storage/expo-sqlite-adapter';
+import { FinVaultMobileRepository } from '../lib/db/v1-repository';
 import { supabase } from '../lib/supabase/client';
 import { useAuth } from './AuthProvider';
 
@@ -17,6 +16,7 @@ interface DatabaseContextValue {
   isProvisioned: boolean;
   adapter: SQLiteStorageAdapter | null;
   operations: ClientLedgerOperations | null;
+  repository: FinVaultMobileRepository | null;
   error: Error | null;
 }
 
@@ -25,6 +25,7 @@ const DatabaseContext = createContext<DatabaseContextValue>({
   isProvisioned: false,
   adapter: null,
   operations: null,
+  repository: null,
   error: null,
 });
 
@@ -34,6 +35,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isProvisioned, setIsProvisioned] = useState(false);
   const [adapter, setAdapter] = useState<SQLiteStorageAdapter | null>(null);
   const [operations, setOperations] = useState<ClientLedgerOperations | null>(null);
+  const [repository, setRepository] = useState<FinVaultMobileRepository | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
@@ -45,10 +47,12 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const sqliteAdapter = new ExpoSQLiteAdapter(sqliteDb);
         await initDatabase('finvault.db', sqliteAdapter);
         const ops = new ClientLedgerOperations(sqliteAdapter);
+        const repo = new FinVaultMobileRepository(sqliteAdapter);
 
         if (mounted) {
           setAdapter(sqliteAdapter);
           setOperations(ops);
+          setRepository(repo);
           setIsReady(true);
         }
       } catch (err: unknown) {
@@ -65,12 +69,12 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   useEffect(() => {
-    if (!isReady || !adapter || !operations || isAuthLoading) return;
+    if (!isReady || !adapter || !operations || !repository || isAuthLoading) return;
     let mounted = true;
     setIsProvisioned(false);
 
     async function ensureUserAccounts() {
-      if (!adapter || !operations) return;
+      if (!adapter || !operations || !repository) return;
       try {
         let accounts = await operations.getAccounts(userId);
 
@@ -86,48 +90,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         }
 
-        if (accounts.length === 0) {
-          const now = new Date().toISOString();
-          const outbox = new OutboxQueueManager(adapter);
-          const isRealUser = userId !== 'local-user';
-
-          const defaults = [
-            { id: isRealUser ? generateUUID() : 'acc-cash', name: 'Cash Wallet', type: 'ASSET', currency: 'INR', balance_minor: 0n },
-            { id: isRealUser ? generateUUID() : 'acc-bank', name: 'Primary Bank Account', type: 'ASSET', currency: 'INR', balance_minor: 0n },
-            { id: isRealUser ? generateUUID() : 'acc-expenses', name: 'General Expenses', type: 'EXPENSE', currency: 'INR', balance_minor: 0n },
-            { id: isRealUser ? generateUUID() : 'acc-income', name: 'Primary Income', type: 'INCOME', currency: 'INR', balance_minor: 0n },
-          ];
-
-          for (const acc of defaults) {
-            await adapter.run(
-              `INSERT OR IGNORE INTO accounts (id, user_id, name, type, currency, balance_minor, is_archived, created_at, updated_at, version)
-               VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, 1)`,
-              [acc.id, userId, acc.name, acc.type, acc.currency, acc.balance_minor, now, now]
-            );
-
-            if (isRealUser) {
-              await outbox.enqueue({
-                id: generateUUID(),
-                table_name: 'accounts',
-                record_id: acc.id,
-                operation: 'INSERT',
-                payload: JSON.stringify({
-                  id: acc.id,
-                  user_id: userId,
-                  name: acc.name,
-                  type: acc.type,
-                  currency: acc.currency,
-                  balance_minor: acc.balance_minor.toString(),
-                  is_archived: false,
-                  created_at: now,
-                  updated_at: now,
-                  version: 1,
-                }),
-                created_at: now,
-              });
-            }
-          }
-        }
+        await repository.ensureStarterDataForUser(userId);
 
         if (mounted) {
           setIsProvisioned(true);
@@ -139,14 +102,16 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
 
-    ensureUserAccounts();
+    void ensureUserAccounts();
     return () => {
       mounted = false;
     };
-  }, [isReady, adapter, operations, isAuthLoading, userId, session?.access_token]);
+  }, [isReady, adapter, operations, repository, isAuthLoading, userId, session?.access_token]);
 
   return (
-    <DatabaseContext.Provider value={{ isReady, isProvisioned, adapter, operations, error }}>
+    <DatabaseContext.Provider
+      value={{ isReady, isProvisioned, adapter, operations, repository, error }}
+    >
       {children}
     </DatabaseContext.Provider>
   );

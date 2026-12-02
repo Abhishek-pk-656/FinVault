@@ -1,0 +1,38 @@
+appId: com.finvault.app
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "home-heading"
+    timeout: 15000
+- tapOn:
+    id: "tab-activity"
+- extendedWaitUntil:
+    visible:
+      id: "activity-heading"
+    timeout: 8000
+- tapOn:
+    id: "activity-subtab-stats"
+- extendedWaitUntil:
+    visible:
+      id: "stats-doughnut-card"
+    timeout: 8000
+- tapOn:
+    id: "activity-subtab-feed"
+- extendedWaitUntil:
+    visible:
+      id: "activity-search-input"
+    timeout: 8000
+- tapOn:
+    id: "tab-contacts"
+- extendedWaitUntil:
+    visible:
+      id: "contacts-heading"
+    timeout: 8000
+- assertVisible:
+    id: "bilateral-iou-card"
+- assertVisible:
+    id: "trip-card-0"
+- assertVisible:
+    id: "contact-card-0"
