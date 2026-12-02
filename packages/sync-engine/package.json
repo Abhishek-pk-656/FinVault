@@ -9,6 +9,16 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./liquidity": {
+      "types": "./src/calculators/liquidity.ts",
+      "import": "./src/calculators/liquidity.ts",
+      "default": "./src/calculators/liquidity.ts"
+    },
+    "./splits": {
+      "types": "./src/calculators/splits.ts",
+      "import": "./src/calculators/splits.ts",
+      "default": "./src/calculators/splits.ts"
     }
   },
   "scripts": {

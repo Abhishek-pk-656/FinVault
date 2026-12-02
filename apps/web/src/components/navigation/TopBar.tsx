@@ -2,35 +2,141 @@
 
 import React from 'react';
 import { usePathname } from 'next/navigation';
-import { ShieldCheck, CircleDot } from 'lucide-react';
+import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { TactileSurface, useFinVaultTheme, usePrivacyMode } from '@finvault/ui';
+import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 
 const PAGE_TITLES: Record<string, string> = {
-  '/': 'Net Worth Cockpit',
-  '/cash-flow': 'Cash Flow Trajectory',
-  '/transactions': 'Multi-Split Transaction Entry',
-  '/ious': 'Peer Debt & IOU Tracking',
-  '/login': 'Authentication',
+  '/': 'Home',
+  '/wallet': 'Wallet',
+  '/cash-flow': 'Cash Flow',
+  '/transactions': 'Activity',
+  '/ious': 'Contacts',
+  '/login': 'Sign In',
 };
 
-export const TopBar: React.FC<{ userEmail?: string }> = ({ userEmail = 'user@finvault.local' }) => {
-  const pathname = usePathname();
-  const title = PAGE_TITLES[pathname] || 'Cockpit';
+function computeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'FV';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? 'F'}${parts[parts.length - 1]![0] ?? 'V'}`.toUpperCase();
+}
+
+function formatReadableDate(iso: string): string {
+  try {
+    const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+    return d.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+export const TopBar: React.FC<{ userEmail?: string }> = () => {
+  const pathname = usePathname() || '/';
+  const { resolvedTheme, toggleTheme, tokens } = useFinVaultTheme();
+  const { isPrivacyMasked, togglePrivacyMode } = usePrivacyMode();
+  const { state, openSettings, syncStatusLabel } = useFinVaultWorkspace();
+
+  const title = PAGE_TITLES[pathname] || 'FinVault';
+  const dateLabel = formatReadableDate(state.asOfDate);
+  const initials = computeInitials(state.userName || state.userEmail);
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#38424C]/40 bg-[#040A0A]/90 px-4 backdrop-blur-md sm:px-6">
-      <div className="flex items-center gap-2.5">
-        <div className="md:hidden flex items-center justify-center h-8 w-8 rounded-xl bg-[#7AAA4A]/20 text-[#7AAA4A]">
-          <ShieldCheck className="h-4 w-4" />
-        </div>
-        <h1 className="text-sm font-semibold tracking-wide text-[#DEEEDA] sm:text-base">{title}</h1>
+    <header className="w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="flex items-baseline gap-2.5 sm:gap-3 min-w-0">
+        <h1
+          className="text-[24px] sm:text-[32px] leading-tight font-bold tracking-[-0.5px] whitespace-nowrap"
+          style={{ color: tokens.inkPrimary }}
+        >
+          {title}
+        </h1>
+        <span
+          className="hidden sm:inline text-sm font-medium truncate"
+          style={{ color: tokens.inkSecondary }}
+        >
+          {dateLabel}
+        </span>
       </div>
-      <div className="flex items-center gap-3 text-xs text-[#90A999]">
-        <div className="flex items-center gap-1.5">
-          <CircleDot className="h-2.5 w-2.5 text-[#7AAA4A] animate-pulse" />
-          <span className="hidden sm:inline">Encrypted SQLite</span>
+
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Sync badge visible on compact mobile screens */}
+        <div
+          className="md:hidden inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium tabular-nums"
+          style={{
+            backgroundColor: tokens.card,
+            border: `1px solid ${tokens.cardBorder}`,
+            color: tokens.inkPrimary,
+          }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full shrink-0"
+            style={{ backgroundColor: tokens.accent }}
+            aria-hidden="true"
+          />
+          <span>{syncStatusLabel.split(' ')[0]}</span>
         </div>
-        <span className="hidden md:inline text-xs text-[#38424C]">|</span>
-        <span className="hidden md:inline truncate max-w-[140px]">{userEmail}</span>
+
+        {/* Privacy Eye Toggle */}
+        <TactileSurface
+          data-testid="privacy-toggle"
+          onClick={togglePrivacyMode}
+          aria-pressed={isPrivacyMasked}
+          aria-label="Toggle privacy mode"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center focus-visible:outline-none"
+          style={{
+            backgroundColor: isPrivacyMasked ? tokens.activeTabCapsule : tokens.card,
+            border: `1px solid ${isPrivacyMasked ? tokens.heroBorder : tokens.cardBorder}`,
+            color: isPrivacyMasked ? tokens.accent : tokens.inkSecondary,
+            boxShadow: tokens.ambientShadow,
+          }}
+        >
+          {isPrivacyMasked ? (
+            <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </TactileSurface>
+
+        {/* Light / Dark Cross-Fade Switch */}
+        <TactileSurface
+          data-testid="theme-toggle"
+          onClick={toggleTheme}
+          aria-pressed={resolvedTheme === 'dark'}
+          aria-label="Switch color theme"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center focus-visible:outline-none"
+          style={{
+            backgroundColor: tokens.card,
+            border: `1px solid ${tokens.cardBorder}`,
+            color: tokens.inkSecondary,
+            boxShadow: tokens.ambientShadow,
+          }}
+        >
+          {resolvedTheme === 'dark' ? (
+            <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </TactileSurface>
+
+        {/* User Monogram Avatar (also opens Preferences) */}
+        <button
+          type="button"
+          onClick={openSettings}
+          title={state.userEmail}
+          aria-label={`Open preferences (${state.userEmail})`}
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center text-xs font-semibold tracking-tight transition-opacity duration-150 hover:opacity-90"
+          style={{
+            backgroundColor: tokens.heroWashStart,
+            border: `1px solid ${tokens.heroBorder}`,
+            color: tokens.accent,
+          }}
+        >
+          {initials}
+        </button>
       </div>
     </header>
   );

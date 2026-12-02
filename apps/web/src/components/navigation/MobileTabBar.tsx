@@ -1,38 +1,77 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Wallet, TrendingUp, ArrowLeftRight, Users } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Home, Activity, Wallet, Users } from 'lucide-react';
+import { FloatingFrostedDock, type DockNavItem } from '@finvault/ui';
+import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 
-const TABS = [
-  { href: '/', label: 'Net Worth', icon: Wallet },
-  { href: '/cash-flow', label: 'Cash Flow', icon: TrendingUp },
-  { href: '/transactions', label: 'Splits', icon: ArrowLeftRight },
-  { href: '/ious', label: 'IOUs', icon: Users },
-];
+function resolveActiveTabId(pathname: string): string {
+  if (pathname === '/') return 'home';
+  if (pathname.startsWith('/wallet')) return 'wallet';
+  if (pathname.startsWith('/ious') || pathname.startsWith('/contacts')) return 'contacts';
+  if (
+    pathname.startsWith('/transactions') ||
+    pathname.startsWith('/cash-flow') ||
+    pathname.startsWith('/activity')
+  ) {
+    return 'activity';
+  }
+  return 'home';
+}
+
+const ROUTE_BY_ID: Record<string, string> = {
+  home: '/',
+  activity: '/transactions',
+  wallet: '/wallet',
+  contacts: '/ious',
+};
 
 export const MobileTabBar: React.FC = () => {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
+  const router = useRouter();
+  const { openQuickAdd } = useFinVaultWorkspace();
+
+  const activeId = resolveActiveTabId(pathname);
+
+  const items: DockNavItem[] = [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: <Home size={19} strokeWidth={activeId === 'home' ? 2.2 : 1.75} />,
+      testID: 'dock-nav-home',
+    },
+    {
+      id: 'activity',
+      label: 'Activity',
+      icon: <Activity size={19} strokeWidth={activeId === 'activity' ? 2.2 : 1.75} />,
+      testID: 'dock-nav-activity',
+    },
+    {
+      id: 'wallet',
+      label: 'Wallet',
+      icon: <Wallet size={19} strokeWidth={activeId === 'wallet' ? 2.2 : 1.75} />,
+      testID: 'dock-nav-wallet',
+    },
+    {
+      id: 'contacts',
+      label: 'Contacts',
+      icon: <Users size={19} strokeWidth={activeId === 'contacts' ? 2.2 : 1.75} />,
+      testID: 'dock-nav-contacts',
+    },
+  ];
+
+  const handleSelect = (id: string) => {
+    const dest = ROUTE_BY_ID[id];
+    if (dest) router.push(dest);
+  };
 
   return (
-    <div className="grid grid-cols-4 h-16 items-center">
-      {TABS.map((tab) => {
-        const isActive = pathname === tab.href;
-        const Icon = tab.icon;
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={`flex flex-col items-center justify-center h-full min-h-[48px] gap-1 transition-colors duration-150 ease-out ${
-              isActive ? 'text-[#7AAA4A]' : 'text-[#90A999] hover:text-[#DEEEDA]'
-            }`}
-          >
-            <Icon className="h-5 w-5" />
-            <span className="text-[10px] font-medium tracking-tight">{tab.label}</span>
-          </Link>
-        );
-      })}
-    </div>
+    <FloatingFrostedDock
+      items={items}
+      activeId={activeId}
+      onSelect={handleSelect}
+      onQuickAdd={() => openQuickAdd()}
+    />
   );
 };

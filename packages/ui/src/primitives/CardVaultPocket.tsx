@@ -34,23 +34,29 @@ export const CardVaultPocket: React.FC<CardVaultPocketProps> = ({
   className = '',
 }) => {
   const { tokens } = useFinVaultTheme();
-  const fanned = cards.slice(0, 3);
+  const fanned = [...cards.slice(0, 3)].reverse();
   const fallbackSwatches = ['#3A473E', '#46524B', '#1F2D27'];
   const countLabel = subtitle ?? `${cards.length} ${cards.length === 1 ? 'card' : 'cards'} secured`;
 
+  const fanHeightPx = fanned.length <= 1 ? 36 : fanned.length === 2 ? 58 : 80;
+
   return (
-    <div className={`relative pt-7 ${className}`}>
-      {/* Up to 3 fanned card tops peeking above the sleeve */}
-      <div className="relative mx-4 h-8" aria-hidden="true">
+    <div className={`relative pt-2 ${className}`}>
+      {/* Up to 3 fanned card tops peeking visibly above the sleeve */}
+      <div
+        className="relative mx-4"
+        style={{ height: fanHeightPx }}
+        aria-hidden="true"
+      >
         {fanned.map((card, idx) => {
-          const offsetPx = idx * 6;
+          const topPx = idx * 22;
           const insetPx = (fanned.length - 1 - idx) * 10;
           return (
             <div
               key={card.id}
-              className="absolute left-0 right-0 h-11 rounded-t-2xl px-4 pt-2 flex items-center justify-between border border-white/15"
+              className="absolute left-0 right-0 h-11 rounded-t-2xl px-4 pt-2 flex items-start justify-between border border-white/15"
               style={{
-                top: -offsetPx,
+                top: topPx,
                 marginLeft: insetPx,
                 marginRight: insetPx,
                 backgroundColor: card.themeColor ?? fallbackSwatches[idx % fallbackSwatches.length],

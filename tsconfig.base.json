@@ -29,6 +29,8 @@
     "paths": {
       "@finvault/db-types": ["./packages/db-types/src/index.ts"],
       "@finvault/sync-engine": ["./packages/sync-engine/src/index.ts"],
+      "@finvault/sync-engine/liquidity": ["./packages/sync-engine/src/calculators/liquidity.ts"],
+      "@finvault/sync-engine/splits": ["./packages/sync-engine/src/calculators/splits.ts"],
       "@finvault/ui": ["./packages/ui/src/index.tsx"],
       "@finvault/ui/tokens": ["./packages/ui/src/tokens.ts"],
       "@finvault/ui/theme": ["./packages/ui/src/theme/tokens.ts"],

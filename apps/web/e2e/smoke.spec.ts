@@ -21,22 +21,29 @@ function hasAuthenticatedStorageState(): boolean {
 test.describe('Unauthenticated Login Gate', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('/login renders cleanly with Google OAuth CTA and zero errors', async ({ page }) => {
+  test('/login renders cleanly with Organic Paper Light tokens, Google OAuth CTA, and zero errors', async ({ page }) => {
     const faviconRes = await page.request.get('/favicon.ico');
     expect(faviconRes.status()).toBe(200);
 
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'FinVault' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Continue with Google \(Gmail\)/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
+    await expect(page.getByText(/Offline-first SQLite/i)).toBeVisible();
 
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(4, 10, 10)'); // #040A0A Obsidian Carbon
+    expect(bodyBg).toBe('rgb(245, 242, 235)'); // #F5F2EB Organic Paper Light Canvas
   });
 });
 
 test.describe('Authenticated FinVault Cockpit Regression', () => {
-  test('all authenticated cockpit routes load cleanly with Botanical Minimalist tokens', async ({ page }) => {
-    test.skip(!hasAuthenticatedStorageState(), 'E2E test credentials not configured; skipping authenticated route assertions');
+  test('all cockpit routes load cleanly with Organic Paper Light tokens', async ({ page }) => {
+    test.setTimeout(90_000);
+    const useDemo = !hasAuthenticatedStorageState();
+    if (useDemo) {
+      await page.goto('/login');
+      await page.getByTestId('demo-signin-button').click();
+      await page.waitForURL('/');
+    }
 
     const supabase5xx: string[] = [];
     page.on('response', (res) => {
@@ -45,52 +52,52 @@ test.describe('Authenticated FinVault Cockpit Regression', () => {
       }
     });
 
-    const routes = ['/', '/cash-flow', '/transactions', '/ious'];
+    const routes = ['/', '/wallet', '/cash-flow', '/transactions', '/ious'];
     for (const route of routes) {
       await page.goto(route);
       await expect(page).not.toHaveURL(/\/login/);
 
-      // Check #040A0A Obsidian Carbon base background and #DEEEDA Soft Mint text on body
+      // Check #F5F2EB Organic Paper background and #18211C Deep Forest Charcoal ink on body
       const bodyStyles = await page.evaluate(() => {
         const s = getComputedStyle(document.body);
         return { bg: s.backgroundColor, color: s.color };
       });
-      expect(bodyStyles.bg).toBe('rgb(4, 10, 10)');
-      expect(bodyStyles.color).toBe('rgb(222, 238, 218)');
+      expect(bodyStyles.bg).toBe('rgb(245, 242, 235)');
+      expect(bodyStyles.color).toBe('rgb(24, 33, 28)');
     }
 
-    // Verify Botanical surface card (#DEEEDA / #C7E0BA) and primary accent (#7AAA4A) on /transactions
-    await page.goto('/transactions');
+    // Verify Organic Paper Ivory card (#FCFBF8), Soft Sage (#E3ECE0), and Botanical Moss (#2D6541) on /
+    await page.goto('/');
     const tokensPresent = await page.evaluate(() => {
       const elements = Array.from(document.querySelectorAll<HTMLElement>('*'));
-      let hasSurfaceMint = false;
-      let hasBorderPistachio = false;
-      let hasBotanicalGreen = false;
+      let hasIvoryCard = false;
+      let hasBotanicalMoss = false;
 
       for (const el of elements) {
         const s = getComputedStyle(el);
-        if (s.backgroundColor === 'rgb(222, 238, 218)') hasSurfaceMint = true;
-        if (s.borderColor === 'rgb(199, 224, 186)' || s.borderTopColor === 'rgb(199, 224, 186)') {
-          hasBorderPistachio = true;
-        }
+        if (s.backgroundColor === 'rgb(252, 251, 248)') hasIvoryCard = true;
         if (
-          s.backgroundColor === 'rgb(122, 170, 74)' ||
-          s.color === 'rgb(122, 170, 74)'
+          s.backgroundColor === 'rgb(45, 101, 65)' ||
+          s.color === 'rgb(45, 101, 65)'
         ) {
-          hasBotanicalGreen = true;
+          hasBotanicalMoss = true;
         }
       }
-      return { hasSurfaceMint, hasBorderPistachio, hasBotanicalGreen };
+      return { hasIvoryCard, hasBotanicalMoss };
     });
 
-    expect(tokensPresent.hasSurfaceMint, 'Missing #DEEEDA Soft Mint surface').toBe(true);
-    expect(tokensPresent.hasBorderPistachio, 'Missing #C7E0BA Sage Pistachio border').toBe(true);
-    expect(tokensPresent.hasBotanicalGreen, 'Missing #7AAA4A Botanical Green accent').toBe(true);
+    expect(tokensPresent.hasIvoryCard, 'Missing #FCFBF8 Tactile Ivory surface').toBe(true);
+    expect(tokensPresent.hasBotanicalMoss, 'Missing #2D6541 Botanical Moss accent').toBe(true);
     expect(supabase5xx).toEqual([]);
   });
 
   test('/transactions displays real-time BalanceBadge validation and rejects unbalanced entries', async ({ page }) => {
-    test.skip(!hasAuthenticatedStorageState(), 'E2E test credentials not configured; skipping transaction validation test');
+    const useDemo = !hasAuthenticatedStorageState();
+    if (useDemo) {
+      await page.goto('/login');
+      await page.getByTestId('demo-signin-button').click();
+      await page.waitForURL('/');
+    }
 
     await page.goto('/transactions');
     await expect(page.getByRole('heading', { name: 'New Multi-Split Transaction' })).toBeVisible();

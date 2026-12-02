@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-12-02
+### Added
+- **Milestone 9.3A — Web Core Daily Loop (`apps/web`)**:
+  - Built Organic Paper (Light) + Warm Organic (Dark) app shell with `Plus Jakarta Sans` & `Spline Sans Mono`, `160ms` Light/Dark theme cross-fade, `140ms` Privacy Eye masking, updated [`apps/web/src/app/icon.svg`](file:///d:/programming/New_project/apps/web/src/app/icon.svg), desktop `WebSidebar`, mobile `FloatingFrostedDock`, and rebuilt [`apps/web/src/app/login/page.tsx`](file:///d:/programming/New_project/apps/web/src/app/login/page.tsx).
+  - Implemented Home Cockpit ([`apps/web/src/app/page.tsx`](file:///d:/programming/New_project/apps/web/src/app/page.tsx), [`HomeCockpitClient.tsx`](file:///d:/programming/New_project/apps/web/src/components/home/HomeCockpitClient.tsx)) with Hero Safe-to-Spend, `180ms` [`LiquidityBreakdownSheet.tsx`](file:///d:/programming/New_project/apps/web/src/components/home/LiquidityBreakdownSheet.tsx), `CurrentMonthPulseChart`, 14-day Upcoming Bills/EMIs, and Wallets & Vault snapshot while preserving legacy `/cash-flow`, `/transactions`, and `/ious` routes.
+  - Built full-screen 5-mode Quick Add ([`QuickAddOverlay.tsx`](file:///d:/programming/New_project/apps/web/src/components/quick-add/QuickAddOverlay.tsx), [`QuickAddPeopleEmi.tsx`](file:///d:/programming/New_project/apps/web/src/components/quick-add/QuickAddPeopleEmi.tsx)) backed by double-entry Server Actions in [`actions.ts`](file:///d:/programming/New_project/apps/web/src/lib/supabase/actions.ts), `planJarAutoTopUp` shortfall modal, Credit Card Jar reserve recording, `distributeSplitMinorUnits` preview, and EMI creation/payment.
+  - Built [`apps/web/src/app/wallet/page.tsx`](file:///d:/programming/New_project/apps/web/src/app/wallet/page.tsx) (`Accounts | Jars | EMIs`), double-entry `Fix Balance` reconciliation, priority-ordered `LiquidFillJar` cards, `SegmentedEmiTrack`, and client-side Web Crypto **AES-256-GCM** Card Vault ([`vault.ts`](file:///d:/programming/New_project/apps/web/src/lib/crypto/vault.ts), [`CardVaultModal.tsx`](file:///d:/programming/New_project/apps/web/src/components/wallet/CardVaultModal.tsx), plus `CardVaultPocket` fan polish in [`CardVaultPocket.tsx`](file:///d:/programming/New_project/packages/ui/src/primitives/CardVaultPocket.tsx)).
+  - Exposed browser-safe `@finvault/sync-engine/liquidity` and `@finvault/sync-engine/splits` subpaths in [`packages/sync-engine/package.json`](file:///d:/programming/New_project/packages/sync-engine/package.json), updated [`smoke.spec.ts`](file:///d:/programming/New_project/apps/web/e2e/smoke.spec.ts), and added [`m93a-daily-driver.spec.ts`](file:///d:/programming/New_project/apps/web/e2e/m93a-daily-driver.spec.ts) (`8/8` Playwright passing + live Browser Subagent Light/Dark QA).
+
 ## [Unreleased] - 2026-12-01
 ### Added
 - **Milestone 9.2 — Shared UI Theme Engine, Tactile Motion Layer & V1 Primitives**:

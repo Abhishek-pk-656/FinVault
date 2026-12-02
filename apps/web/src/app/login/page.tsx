@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, Button } from '@finvault/ui';
-import { ShieldCheck, Lock, Chrome, ArrowRight } from 'lucide-react';
+import { Moon, ShieldCheck, Sun } from 'lucide-react';
+import { TactileSurface, useFinVaultTheme } from '@finvault/ui';
 import { createClient } from '../../lib/supabase/client';
 
 export default function LoginPage() {
+  const { tokens, resolvedTheme, toggleTheme } = useFinVaultTheme();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,74 +33,182 @@ export default function LoginPage() {
   };
 
   const handleDemoSignIn = () => {
-    // Set demo session cookie and navigate directly to cockpit
     document.cookie = 'finvault-demo=true; path=/; max-age=86400; SameSite=Lax';
     window.location.href = '/';
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#040A0A]">
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7AAA4A]/20 border border-[#7AAA4A]/40 text-[#7AAA4A] shadow-lg">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#DEEEDA]">FinVault</h1>
-          <p className="text-xs text-[#90A999] tracking-wider uppercase font-medium">
-            Privacy-Preserving Wealth & Ledger Cockpit
-          </p>
-        </div>
+    <div
+      className="min-h-screen relative flex flex-col items-center justify-center p-6 overflow-hidden"
+      style={{
+        backgroundColor: tokens.canvas,
+        color: tokens.inkPrimary,
+      }}
+    >
+      {/* Subtle Upper Soft Sage Radial Wash */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[360px]"
+        style={{
+          background: `radial-gradient(ellipse 85% 70% at 50% 0%, ${tokens.heroWashStart} 0%, transparent 75%)`,
+          opacity: resolvedTheme === 'dark' ? 0.65 : 0.9,
+        }}
+      />
 
-        {/* Minimalist Authentication Card */}
-        <Card variant="surface" className="p-8 shadow-2xl space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-[#38424C]">Authenticate Session</h2>
-            <p className="text-xs text-[#90A999]">
-              Zero-knowledge client encryption with Supabase Row Level Security.
+      {/* Quiet Top-Right Light/Dark Toggle */}
+      <div className="absolute top-5 right-5 z-10">
+        <TactileSurface
+          data-testid="login-theme-toggle"
+          onClick={toggleTheme}
+          aria-label="Switch color theme"
+          className="w-10 h-10 rounded-full inline-flex items-center justify-center"
+          style={{
+            backgroundColor: tokens.card,
+            border: `1px solid ${tokens.cardBorder}`,
+            color: tokens.inkSecondary,
+            boxShadow: tokens.ambientShadow,
+          }}
+        >
+          {resolvedTheme === 'dark' ? (
+            <Sun size={17} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Moon size={17} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </TactileSurface>
+      </div>
+
+      {/* Minimalist Authentication Card */}
+      <main className="relative z-10 w-full max-w-[380px] flex flex-col items-center text-center gap-8">
+        {/* Centered 64px FinVault Leaf-Vault Emblem */}
+        <div className="flex flex-col items-center gap-4">
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center"
+            style={{
+              backgroundColor: tokens.heroWashStart,
+              border: `1px solid ${tokens.heroBorder}`,
+              boxShadow: tokens.ambientShadow,
+            }}
+          >
+            <svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path
+                d="M7 25V14a9 9 0 0 1 18 0v11"
+                stroke={tokens.accent}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path d="M5 25h22" stroke={tokens.accent} strokeWidth="2" strokeLinecap="round" />
+              <path
+                d="M16 21c0-4.8 2.4-8 5.8-9.5-1 4.3-2.9 7.1-5.8 9.5Z"
+                fill={tokens.accent}
+                fillOpacity="0.2"
+                stroke={tokens.accent}
+                strokeWidth="1.75"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M16 21c-1.9-2.1-3.3-4.5-3.8-7.1 2.3.8 3.8 3 3.8 7.1Z"
+                stroke={tokens.accent}
+                strokeWidth="1.75"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+
+          <div className="space-y-1.5">
+            <h1
+              className="text-[32px] leading-9 font-bold tracking-[-0.6px]"
+              style={{ color: tokens.inkPrimary }}
+            >
+              FinVault
+            </h1>
+            <p className="text-sm font-medium" style={{ color: tokens.inkSecondary }}>
+              Private personal finance, synced seamlessly.
             </p>
           </div>
+        </div>
 
+        {/* Auth Action Stack */}
+        <div
+          className="w-full rounded-3xl p-6 space-y-3"
+          style={{
+            backgroundColor: tokens.card,
+            border: `1px solid ${tokens.cardBorder}`,
+            boxShadow: tokens.ambientShadow,
+          }}
+        >
           {error && (
-            <div className="p-3 rounded-xl bg-[#E06A55]/15 border border-[#E06A55]/30 text-[#E06A55] text-xs font-medium">
+            <div
+              role="alert"
+              className="p-3 rounded-xl text-xs font-medium text-left"
+              style={{
+                backgroundColor: tokens.alertBg,
+                color: tokens.alertInk,
+                border: `1px solid ${tokens.alert}`,
+              }}
+            >
               {error}
             </div>
           )}
 
-          <div className="space-y-3">
-            {/* Primary Google OAuth Sign-in */}
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={handleGoogleSignIn}
-              isLoading={isLoading}
-              className="w-full flex items-center justify-center gap-2.5 py-3 shadow-md"
-            >
-              <Chrome className="h-4 w-4" />
-              <span>Continue with Google (Gmail)</span>
-            </Button>
+          {/* Tactile Ivory Continue with Google CTA */}
+          <TactileSurface
+            data-testid="google-signin-button"
+            onClick={() => void handleGoogleSignIn()}
+            disabled={isLoading}
+            className="w-full h-12 rounded-[14px] px-4 inline-flex items-center justify-center gap-3 text-sm font-semibold focus-visible:outline-none"
+            style={{
+              backgroundColor: tokens.card,
+              border: `1px solid ${tokens.cardBorder}`,
+              color: tokens.inkPrimary,
+              boxShadow: '0 4px 12px -4px rgba(24, 33, 28, 0.08)',
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.84z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3.01c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
+              />
+            </svg>
+            <span>{isLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
+          </TactileSurface>
 
-            {/* Offline / Local Demo Bypass */}
-            <Button
-              variant="outline"
-              size="md"
-              onClick={handleDemoSignIn}
-              className="w-full flex items-center justify-center gap-2 border-[#C7E0BA] text-[#38424C] hover:bg-[#040A0A]/5"
-            >
-              <Lock className="h-4 w-4 text-[#90A999]" />
-              <span>Launch Local Cockpit Demo</span>
-              <ArrowRight className="h-3.5 w-3.5 ml-1 text-[#90A999]" />
-            </Button>
-          </div>
+          {/* Local Demo Entry */}
+          <TactileSurface
+            data-testid="demo-signin-button"
+            onClick={handleDemoSignIn}
+            className="w-full h-11 rounded-[14px] px-4 inline-flex items-center justify-center text-xs font-semibold focus-visible:outline-none"
+            style={{
+              backgroundColor: tokens.recessed,
+              border: `1px solid ${tokens.cardBorder}`,
+              color: tokens.inkSecondary,
+            }}
+          >
+            Launch Local Cockpit Demo
+          </TactileSurface>
+        </div>
 
-          {/* Privacy Footnote */}
-          <div className="pt-4 border-t border-[#C7E0BA] text-center">
-            <p className="text-[11px] text-[#90A999] leading-relaxed">
-              Protected by hardware SQLCipher key derivation and deferred server-side double-entry triggers.
-            </p>
-          </div>
-        </Card>
-      </div>
+        {/* Quiet Trust Footer */}
+        <footer
+          className="inline-flex items-center gap-2 text-xs font-medium"
+          style={{ color: tokens.inkQuiet }}
+        >
+          <ShieldCheck size={15} strokeWidth={1.75} style={{ color: tokens.accent }} aria-hidden="true" />
+          <span>Offline-first SQLite • AES-256 encrypted vault</span>
+        </footer>
+      </main>
     </div>
   );
 }
