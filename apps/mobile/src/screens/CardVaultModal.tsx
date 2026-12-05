@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { VaultCardType, VaultSecret } from '@finvault/db-types';
 import { authenticateWithBiometrics } from '../lib/auth/biometrics';
 import {
@@ -33,7 +34,7 @@ import { useMobileTheme } from '../providers/MobileThemeProvider';
 import { useFinVaultMobile } from '../providers/FinVaultMobileProvider';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { SlidingSegmentBar } from '../components/motion/SlidingSegmentBar';
-import { PhysicalCard } from '../components/ui/PhysicalCard';
+import { VaultInteractiveDeck } from '../components/ui/VaultInteractiveDeck';
 import { haptics } from '../components/motion/haptics';
 
 type VaultFilter = 'all' | 'credit' | 'debit' | 'bank_info';
@@ -298,7 +299,7 @@ export const CardVaultModal: React.FC = () => {
       presentationStyle="fullScreen"
       onRequestClose={closeVault}
     >
-      <View
+      <GestureHandlerRootView
         testID="card-vault-modal"
         style={[styles.container, { backgroundColor: tokens.canvas }]}
       >
@@ -621,43 +622,17 @@ export const CardVaultModal: React.FC = () => {
               ]}
             />
 
-            {/* Cards Stack */}
-            <View style={styles.cardsStack}>
-              {filteredCards.map((card, idx) => {
-                const plain = decryptedMap[card.id];
-                const isRevealed = Boolean(revealedIds[card.id] && plain);
-                return (
-                  <PhysicalCard
-                    key={card.id}
-                    testID={`vault-card-${idx}`}
-                    label={card.label}
-                    cardType={card.card_type}
-                    bankSlug={card.bank_slug}
-                    network={card.network}
-                    last4={card.last4}
-                    masked={!isRevealed}
-                    revealedNumber={plain?.accountNumber || plain?.fullNumber}
-                    revealedExpiry={plain?.expiry}
-                    revealedCvv={plain?.cvv}
-                    holderName={plain?.holderName}
-                    ifsc={plain?.ifsc}
-                    onToggleReveal={() => void handleToggleReveal(card)}
-                    onCopyNumber={() => void handleCopyCardDigits(card)}
-                  />
-                );
-              })}
-
-              {filteredCards.length === 0 && (
-                <View style={[styles.emptyCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
-                  <Text style={[styles.emptyText, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.medium }]}>
-                    No encrypted cards in this category yet. Tap Add Card to store credentials safely offline.
-                  </Text>
-                </View>
-              )}
-            </View>
+            {/* Interactive Gesture Stack Deck (Swipe, 3D Flip, 500ms Radial Hold Reveal) */}
+            <VaultInteractiveDeck
+              cards={filteredCards}
+              decryptedMap={decryptedMap}
+              revealedIds={revealedIds}
+              onToggleReveal={(c) => void handleToggleReveal(c)}
+              onCopyNumber={(c) => void handleCopyCardDigits(c)}
+            />
           </ScrollView>
         )}
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 };

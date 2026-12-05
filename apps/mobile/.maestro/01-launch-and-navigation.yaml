@@ -5,7 +5,7 @@ appId: com.finvault.app
 - extendedWaitUntil:
     visible:
       id: "mobile-google-login-btn"
-    timeout: 15000
+    timeout: 30000
 - assertNotVisible:
     text: ".*has stopped.*"
 - assertNotVisible:

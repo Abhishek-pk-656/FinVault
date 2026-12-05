@@ -59,6 +59,8 @@ interface FinVaultMobileContextValue {
   isSettingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
+  hasActiveOverlay: boolean;
+  acquireOverlayDepth: () => () => void;
   refreshWorkspace: () => Promise<void>;
   mutateWorkspace: (fn: (repo: FinVaultMobileRepository, userId: string) => Promise<void>) => Promise<void>;
 }
@@ -86,6 +88,22 @@ export const FinVaultMobileProvider: React.FC<{ children: React.ReactNode }> = (
   const [quickAddDraft, setQuickAddDraft] = useState<QuickAddDraft | null>(null);
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [overlayTokens] = useState(() => new Set<symbol>());
+  const [extraOverlayCount, setExtraOverlayCount] = useState(0);
+
+  const acquireOverlayDepth = useCallback(() => {
+    const sym = Symbol('sheet');
+    overlayTokens.add(sym);
+    setExtraOverlayCount(overlayTokens.size);
+    return () => {
+      if (overlayTokens.delete(sym)) {
+        setExtraOverlayCount(overlayTokens.size);
+      }
+    };
+  }, [overlayTokens]);
+
+  const hasActiveOverlay =
+    isQuickAddOpen || isVaultOpen || isSettingsOpen || extraOverlayCount > 0;
 
   const refreshWorkspace = useCallback(async () => {
     if (!repository || !isReady || !isProvisioned) return;
@@ -209,6 +227,8 @@ export const FinVaultMobileProvider: React.FC<{ children: React.ReactNode }> = (
       isSettingsOpen,
       openSettings: () => setIsSettingsOpen(true),
       closeSettings: () => setIsSettingsOpen(false),
+      hasActiveOverlay,
+      acquireOverlayDepth,
       refreshWorkspace,
       mutateWorkspace,
     }),
@@ -225,6 +245,8 @@ export const FinVaultMobileProvider: React.FC<{ children: React.ReactNode }> = (
       closeQuickAdd,
       isVaultOpen,
       isSettingsOpen,
+      hasActiveOverlay,
+      acquireOverlayDepth,
       refreshWorkspace,
       mutateWorkspace,
     ]
@@ -243,4 +265,13 @@ export function useFinVaultMobile(): FinVaultMobileContextValue {
     throw new Error('useFinVaultMobile must be used inside FinVaultMobileProvider');
   }
   return ctx;
+}
+
+export function useMobileOverlayDepth(open: boolean): void {
+  const ctx = useContext(FinVaultMobileContext);
+  const acquire = ctx?.acquireOverlayDepth;
+  useEffect(() => {
+    if (!open || !acquire) return;
+    return acquire();
+  }, [open, acquire]);
 }

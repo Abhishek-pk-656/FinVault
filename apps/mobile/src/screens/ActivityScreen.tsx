@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   ScrollView,
   SectionList,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeftRight,
@@ -32,6 +32,9 @@ import { useMobilePrivacy } from '../providers/MobilePrivacyProvider';
 import { useFinVaultMobile } from '../providers/FinVaultMobileProvider';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { SlidingSegmentBar } from '../components/motion/SlidingSegmentBar';
+import { FluidSheet } from '../components/motion/FluidSheet';
+import { RollingCurrencyText } from '../components/motion/RollingCurrencyText';
+import { cardStaggerEnter } from '../components/motion/physics';
 import { TopUtilityBar } from '../components/ui/TopUtilityBar';
 import { CategoryIcon } from '../components/ui/CategoryIcon';
 import { LivelyDoughnutChart } from '../components/ui/LivelyDoughnutChart';
@@ -71,6 +74,7 @@ interface EnrichedTxRow {
 export const ActivityScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const { fmt, isPrivacyMasked } = useMobilePrivacy();
   const {
     snapshot,
@@ -440,30 +444,33 @@ export const ActivityScreen: React.FC = () => {
                 <Text style={[styles.subLabel, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.medium }]}>
                   Inflow
                 </Text>
-                <Text style={[styles.subVal, { color: tokens.accent, fontFamily: FONT_FAMILIES.bold }]}>
-                  {fmt(feedTotals.inflow, { showSign: true })}
-                </Text>
+                <RollingCurrencyText
+                  valueMinor={feedTotals.inflow}
+                  showSign
+                  style={[styles.subVal, { color: tokens.accent, fontFamily: FONT_FAMILIES.bold }]}
+                />
               </View>
               <View>
                 <Text style={[styles.subLabel, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.medium }]}>
                   Outflow
                 </Text>
-                <Text style={[styles.subVal, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
-                  {fmt(feedTotals.outflow)}
-                </Text>
+                <RollingCurrencyText
+                  valueMinor={feedTotals.outflow}
+                  style={[styles.subVal, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}
+                />
               </View>
               <View>
                 <Text style={[styles.subLabel, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.medium }]}>
                   Net
                 </Text>
-                <Text
+                <RollingCurrencyText
+                  valueMinor={feedTotals.net}
+                  showSign
                   style={[
                     styles.subVal,
                     { color: feedTotals.net >= 0n ? tokens.accent : tokens.alert, fontFamily: FONT_FAMILIES.bold },
                   ]}
-                >
-                  {fmt(feedTotals.net, { showSign: true })}
-                </Text>
+                />
               </View>
             </View>
           </View>
@@ -579,7 +586,8 @@ export const ActivityScreen: React.FC = () => {
             </TactilePressable>
           </View>
 
-          <View
+          <Animated.View
+            entering={cardStaggerEnter(0, reducedMotion)}
             testID="stats-doughnut-card"
             style={[styles.cardBlock, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}
           >
@@ -623,10 +631,13 @@ export const ActivityScreen: React.FC = () => {
                 );
               })}
             </View>
-          </View>
+          </Animated.View>
 
           {/* Visual Group 3: Spending Flexibility + Top Merchants + 6-Month Cash Flow */}
-          <View style={[styles.heroBlock, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}>
+          <Animated.View
+            entering={cardStaggerEnter(1, reducedMotion)}
+            style={[styles.heroBlock, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}
+          >
             <Text style={[styles.sectionTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
               Spending Flexibility
             </Text>
@@ -634,9 +645,12 @@ export const ActivityScreen: React.FC = () => {
               fixedMinor={statsSummary.fixedMinor}
               flexibleMinor={statsSummary.flexibleMinor}
             />
-          </View>
+          </Animated.View>
 
-          <View style={[styles.cardBlock, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
+          <Animated.View
+            entering={cardStaggerEnter(2, reducedMotion)}
+            style={[styles.cardBlock, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}
+          >
             <Text style={[styles.sectionTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
               Top Merchants
             </Text>
@@ -670,26 +684,30 @@ export const ActivityScreen: React.FC = () => {
                 );
               })
             )}
-          </View>
+          </Animated.View>
 
-          <View style={[styles.cardBlock, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
+          <Animated.View
+            entering={cardStaggerEnter(3, reducedMotion)}
+            style={[styles.cardBlock, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}
+          >
             <Text style={[styles.sectionTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
               6-Month Cash Flow
             </Text>
             <CurrentMonthPulseChart months={snapshot?.monthlyPulse ?? []} heightPx={96} />
-          </View>
+          </Animated.View>
         </ScrollView>
       )}
 
-      {/* Transaction Detail / Edit / Reverse Sheet */}
-      <Modal
+      {/* Velocity-Aware Transaction Detail / Edit / Reverse Sheet */}
+      <FluidSheet
         visible={Boolean(selectedRow)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSelectedRow(null)}
+        onClose={() => setSelectedRow(null)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
             {selectedRow && (
               <>
                 <View style={styles.sheetHead}>
@@ -805,9 +823,7 @@ export const ActivityScreen: React.FC = () => {
                 </View>
               </>
             )}
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
     </View>
   );
 };

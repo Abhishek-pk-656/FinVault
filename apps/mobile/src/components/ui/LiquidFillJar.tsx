@@ -1,7 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Svg, { ClipPath, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
+import Animated, {
+  useAnimatedProps,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { computeLiquidFillJarMetrics } from '@finvault/ui/geometry';
 import { useMobileTheme } from '../../providers/MobileThemeProvider';
+import { FINVAULT_SPRING } from '../motion/physics';
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 interface LiquidFillJarProps {
   activeMinor: bigint | string;
@@ -21,6 +30,7 @@ export const LiquidFillJar: React.FC<LiquidFillJarProps> = ({
   height = 72,
 }) => {
   const { tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const geom = computeLiquidFillJarMetrics({
     activeMinor,
     pausedMinor,
@@ -28,6 +38,48 @@ export const LiquidFillJar: React.FC<LiquidFillJarProps> = ({
     jarType,
     innerHeight: height - 16,
   });
+
+  const activeY = useSharedValue(geom.activeY);
+  const activeH = useSharedValue(geom.activeHeight > 0 ? geom.activeHeight + 2 : 0);
+  const pausedY = useSharedValue(geom.pausedY);
+  const pausedH = useSharedValue(geom.hasPausedSlice ? geom.pausedHeight : 0);
+
+  useEffect(() => {
+    const nextAH = geom.activeHeight > 0 ? geom.activeHeight + 2 : 0;
+    const nextPH = geom.hasPausedSlice ? geom.pausedHeight : 0;
+    if (reducedMotion) {
+      activeY.value = geom.activeY;
+      activeH.value = nextAH;
+      pausedY.value = geom.pausedY;
+      pausedH.value = nextPH;
+    } else {
+      activeY.value = withSpring(geom.activeY, FINVAULT_SPRING);
+      activeH.value = withSpring(nextAH, FINVAULT_SPRING);
+      pausedY.value = withSpring(geom.pausedY, FINVAULT_SPRING);
+      pausedH.value = withSpring(nextPH, FINVAULT_SPRING);
+    }
+  }, [
+    geom.activeY,
+    geom.activeHeight,
+    geom.pausedY,
+    geom.pausedHeight,
+    geom.hasPausedSlice,
+    reducedMotion,
+    activeY,
+    activeH,
+    pausedY,
+    pausedH,
+  ]);
+
+  const activeAnimatedProps = useAnimatedProps(() => ({
+    y: activeY.value,
+    height: Math.max(0, activeH.value),
+  }));
+
+  const pausedAnimatedProps = useAnimatedProps(() => ({
+    y: pausedY.value,
+    height: Math.max(0, pausedH.value),
+  }));
 
   const clipId = `jar-clip-${jarType}`;
   const hatchId = `jar-hatch-${jarType}`;
@@ -56,27 +108,23 @@ export const LiquidFillJar: React.FC<LiquidFillJarProps> = ({
         strokeWidth={1.25}
       />
 
-      {/* Clipped liquid fills */}
-      {geom.activeHeight > 0 && (
-        <Rect
-          clipPath={`url(#${clipId})`}
-          x={2}
-          y={geom.activeY}
-          width={width - 4}
-          height={geom.activeHeight + 2}
-          fill={tokens.accent}
-          fillOpacity={0.85}
-        />
-      )}
+      {/* Clipped animated liquid fills */}
+      <AnimatedRect
+        clipPath={`url(#${clipId})`}
+        x={2}
+        width={width - 4}
+        fill={tokens.accent}
+        fillOpacity={0.85}
+        animatedProps={activeAnimatedProps}
+      />
 
-      {geom.hasPausedSlice && geom.pausedHeight > 0 && (
-        <Rect
+      {geom.hasPausedSlice && (
+        <AnimatedRect
           clipPath={`url(#${clipId})`}
           x={2}
-          y={geom.pausedY}
           width={width - 4}
-          height={geom.pausedHeight}
           fill={`url(#${hatchId})`}
+          animatedProps={pausedAnimatedProps}
         />
       )}
 

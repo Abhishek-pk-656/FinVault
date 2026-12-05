@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowDown,
@@ -27,6 +27,9 @@ import { useMobilePrivacy } from '../providers/MobilePrivacyProvider';
 import { useFinVaultMobile } from '../providers/FinVaultMobileProvider';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { SlidingSegmentBar } from '../components/motion/SlidingSegmentBar';
+import { FluidSheet } from '../components/motion/FluidSheet';
+import { RollingCurrencyText } from '../components/motion/RollingCurrencyText';
+import { cardStaggerEnter } from '../components/motion/physics';
 import { TopUtilityBar } from '../components/ui/TopUtilityBar';
 import { BankLogo } from '../components/ui/BankLogo';
 import { AccountLabelPill } from '../components/ui/AccountLabelPill';
@@ -43,6 +46,7 @@ export const WalletScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const { tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const { fmt } = useMobilePrivacy();
   const {
     snapshot,
@@ -405,7 +409,8 @@ export const WalletScreen: React.FC = () => {
         {walletTabMode === 'accounts' && (
           <>
             {/* Visual Group 2: Soft Sage Portfolio Summary */}
-            <View
+            <Animated.View
+              entering={cardStaggerEnter(0, reducedMotion)}
               style={[
                 styles.heroCard,
                 {
@@ -419,9 +424,10 @@ export const WalletScreen: React.FC = () => {
                   <Text style={[styles.heroEyebrow, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.semibold }]}>
                     TOTAL LIQUID ASSETS
                   </Text>
-                  <Text style={[styles.heroAmount, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold }]}>
-                    {fmt(safeToSpend.totalRealBalanceMinor)}
-                  </Text>
+                  <RollingCurrencyText
+                    valueMinor={safeToSpend.totalRealBalanceMinor}
+                    style={[styles.heroAmount, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold }]}
+                  />
                 </View>
 
                 <TactilePressable
@@ -442,23 +448,28 @@ export const WalletScreen: React.FC = () => {
                   <Text style={[styles.metricLabel, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.medium }]}>
                     Free to Spend
                   </Text>
-                  <Text style={[styles.metricVal, { color: tokens.accent, fontFamily: FONT_FAMILIES.bold }]}>
-                    {fmt(safeToSpend.safeToSpendMinor)}
-                  </Text>
+                  <RollingCurrencyText
+                    valueMinor={safeToSpend.safeToSpendMinor}
+                    style={[styles.metricVal, { color: tokens.accent, fontFamily: FONT_FAMILIES.bold }]}
+                  />
                 </View>
                 <View>
                   <Text style={[styles.metricLabel, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.medium }]}>
                     Card Dues
                   </Text>
-                  <Text style={[styles.metricVal, { color: tokens.alert, fontFamily: FONT_FAMILIES.bold }]}>
-                    {fmt(totalCardDuesMinor)}
-                  </Text>
+                  <RollingCurrencyText
+                    valueMinor={totalCardDuesMinor}
+                    style={[styles.metricVal, { color: tokens.alert, fontFamily: FONT_FAMILIES.bold }]}
+                  />
                 </View>
               </View>
-            </View>
+            </Animated.View>
 
             {/* Uniform Account List */}
-            <View style={[styles.listCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
+            <Animated.View
+              entering={cardStaggerEnter(1, reducedMotion)}
+              style={[styles.listCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}
+            >
               {visibleAccounts.map((acc, idx) => {
                 const liq = liquidity[acc.id];
                 const isCard = acc.type === 'LIABILITY';
@@ -524,7 +535,7 @@ export const WalletScreen: React.FC = () => {
                   </TactilePressable>
                 );
               })}
-            </View>
+            </Animated.View>
 
             {/* Visual Group 3: Physical Card Vault Pocket */}
             <CardVaultPocket
@@ -541,15 +552,19 @@ export const WalletScreen: React.FC = () => {
 
         {walletTabMode === 'jars' && (
           <>
-            <View style={[styles.heroCard, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}>
+            <Animated.View
+              entering={cardStaggerEnter(0, reducedMotion)}
+              style={[styles.heroCard, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}
+            >
               <View style={styles.heroHeaderRow}>
                 <View>
                   <Text style={[styles.heroEyebrow, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.semibold }]}>
                     RING-FENCED SAVINGS JARS
                   </Text>
-                  <Text style={[styles.heroAmount, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold }]}>
-                    {fmt(totalJarsSavedMinor)}
-                  </Text>
+                  <RollingCurrencyText
+                    valueMinor={totalJarsSavedMinor}
+                    style={[styles.heroAmount, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold }]}
+                  />
                 </View>
                 <TactilePressable
                   testID="wallet-new-jar-btn"
@@ -574,7 +589,7 @@ export const WalletScreen: React.FC = () => {
                   </Text>
                 </View>
               )}
-            </View>
+            </Animated.View>
 
             <View style={styles.cardsColumn}>
               {jarStates.map((j, idx) => {
@@ -669,15 +684,20 @@ export const WalletScreen: React.FC = () => {
 
         {walletTabMode === 'emis' && (
           <>
-            <View style={[styles.heroCard, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}>
+            <Animated.View
+              entering={cardStaggerEnter(0, reducedMotion)}
+              style={[styles.heroCard, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}
+            >
               <View style={styles.heroHeaderRow}>
                 <View>
                   <Text style={[styles.heroEyebrow, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.semibold }]}>
                     ACTIVE MONTHLY EMIS
                   </Text>
-                  <Text style={[styles.heroAmount, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold }]}>
-                    {fmt(totalEmiMonthlyMinor)}/mo
-                  </Text>
+                  <RollingCurrencyText
+                    valueMinor={totalEmiMonthlyMinor}
+                    suffix="/mo"
+                    style={[styles.heroAmount, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold }]}
+                  />
                 </View>
                 <TactilePressable
                   testID="wallet-new-emi-btn"
@@ -709,7 +729,7 @@ export const WalletScreen: React.FC = () => {
                   </Text>
                 </View>
               </View>
-            </View>
+            </Animated.View>
 
             <View style={styles.cardsColumn}>
               {activeEmis.map((emi, idx) => {
@@ -802,15 +822,16 @@ export const WalletScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {/* Account Detail + Fix Balance Modal */}
-      <Modal
+      {/* Velocity-Aware Account Detail + Fix Balance Sheet */}
+      <FluidSheet
         visible={Boolean(selectedAccount)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSelectedAccount(null)}
+        onClose={() => setSelectedAccount(null)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                 {selectedAccount?.name}
@@ -884,19 +905,18 @@ export const WalletScreen: React.FC = () => {
                 Save Account Changes
               </Text>
             </TactilePressable>
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
 
-      {/* Add Account Modal */}
-      <Modal
+      {/* Velocity-Aware Add Account Sheet */}
+      <FluidSheet
         visible={showAddAccount}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowAddAccount(false)}
+        onClose={() => setShowAddAccount(false)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                 Add Bank Wallet or Card
@@ -981,19 +1001,18 @@ export const WalletScreen: React.FC = () => {
                 Create Account
               </Text>
             </TactilePressable>
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
 
-      {/* New Jar Modal */}
-      <Modal
+      {/* Velocity-Aware New Jar Sheet */}
+      <FluidSheet
         visible={showAddJar}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowAddJar(false)}
+        onClose={() => setShowAddJar(false)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                 Create Savings Jar
@@ -1048,19 +1067,18 @@ export const WalletScreen: React.FC = () => {
                 Create Jar
               </Text>
             </TactilePressable>
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
 
-      {/* Jar Detail Modal */}
-      <Modal
+      {/* Velocity-Aware Jar Detail Sheet */}
+      <FluidSheet
         visible={Boolean(selectedJarState)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSelectedJarId(null)}
+        onClose={() => setSelectedJarId(null)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
             {selectedJarState && (
               <>
                 <View style={styles.sheetHead}>
@@ -1128,19 +1146,18 @@ export const WalletScreen: React.FC = () => {
                 </TactilePressable>
               </>
             )}
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
 
-      {/* New EMI Modal */}
-      <Modal
+      {/* Velocity-Aware New EMI Sheet */}
+      <FluidSheet
         visible={showAddEmi}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowAddEmi(false)}
+        onClose={() => setShowAddEmi(false)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
       >
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                 Add Installment Plan
@@ -1195,9 +1212,7 @@ export const WalletScreen: React.FC = () => {
                 Create EMI Schedule
               </Text>
             </TactilePressable>
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
     </View>
   );
 };

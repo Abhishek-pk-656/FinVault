@@ -19,6 +19,7 @@ interface PhysicalCardProps {
   ifsc?: string | null;
   onToggleReveal?: () => void;
   onCopyNumber?: () => void;
+  headerRightSlot?: React.ReactNode;
   testID?: string;
 }
 
@@ -39,6 +40,7 @@ export const PhysicalCard: React.FC<PhysicalCardProps> = ({
   ifsc,
   onToggleReveal,
   onCopyNumber,
+  headerRightSlot,
   testID,
 }) => {
   const isBankInfo = cardType === 'bank_info';
@@ -75,6 +77,7 @@ export const PhysicalCard: React.FC<PhysicalCardProps> = ({
         </View>
 
         <View style={styles.iconRow}>
+          {headerRightSlot}
           {onToggleReveal && (
             <TactilePressable
               haptic="selection"

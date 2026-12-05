@@ -1,12 +1,25 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Activity, Home, Plus, Users, Wallet } from 'lucide-react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useMobileTheme } from '../../providers/MobileThemeProvider';
 import { FONT_FAMILIES } from '../../lib/theme/tokens';
 import { TactilePressable } from '../motion/TactilePressable';
+import { FINVAULT_SPRING } from '../motion/physics';
 
 export type MobileTabKey = 'home' | 'activity' | 'wallet' | 'contacts';
+
+interface TabBox {
+  x: number;
+  width: number;
+  height: number;
+}
 
 interface FloatingFrostedDockProps {
   activeTab: MobileTabKey;
@@ -21,9 +34,55 @@ export const FloatingFrostedDock: React.FC<FloatingFrostedDockProps> = ({
 }) => {
   const { resolvedTheme, tokens } = useMobileTheme();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+
+  const [tabBoxes, setTabBoxes] = useState<Partial<Record<MobileTabKey, TabBox>>>({});
+  const pillX = useSharedValue(0);
+  const pillW = useSharedValue(0);
+  const pillH = useSharedValue(0);
 
   const dockBg =
     resolvedTheme === 'dark' ? 'rgba(26, 32, 29, 0.94)' : 'rgba(252, 251, 248, 0.94)';
+
+  const activeBox = tabBoxes[activeTab];
+
+  useEffect(() => {
+    if (!activeBox || activeBox.width <= 0) return;
+    if (reducedMotion || pillW.value <= 0) {
+      pillX.value = activeBox.x;
+      pillW.value = activeBox.width;
+      pillH.value = activeBox.height;
+    } else {
+      pillX.value = withSpring(activeBox.x, FINVAULT_SPRING);
+      pillW.value = withSpring(activeBox.width, FINVAULT_SPRING);
+      pillH.value = activeBox.height;
+    }
+  }, [activeBox, reducedMotion, pillX, pillW, pillH]);
+
+  const capsuleAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillX.value }],
+    width: pillW.value,
+    height: pillH.value,
+    opacity: pillW.value > 0 ? 1 : 0,
+  }));
+
+  const handleTabLayout = (key: MobileTabKey) => (e: LayoutChangeEvent) => {
+    const { x, y: _y, width, height } = e.nativeEvent.layout;
+    setTabBoxes((prev) => {
+      const existing = prev[key];
+      if (
+        existing &&
+        Math.abs(existing.x - x) < 1 &&
+        Math.abs(existing.width - width) < 1 &&
+        Math.abs(existing.height - height) < 1
+      ) {
+        return prev;
+      }
+      return { ...prev, [key]: { x, width, height } };
+    });
+  };
+
+  const hasMeasured = Boolean(activeBox && activeBox.width > 0);
 
   const renderTab = (
     key: MobileTabKey,
@@ -38,6 +97,7 @@ export const FloatingFrostedDock: React.FC<FloatingFrostedDockProps> = ({
         testID={testID}
         haptic="selection"
         onPress={() => onSelectTab(key)}
+        onLayout={handleTabLayout(key)}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         style={styles.tabPress}
@@ -45,7 +105,7 @@ export const FloatingFrostedDock: React.FC<FloatingFrostedDockProps> = ({
         <View
           style={[
             styles.tabCapsule,
-            {
+            !hasMeasured && {
               backgroundColor: active ? tokens.activeTabCapsule : 'transparent',
             },
           ]}
@@ -89,6 +149,16 @@ export const FloatingFrostedDock: React.FC<FloatingFrostedDockProps> = ({
           },
         ]}
       >
+        {/* Reanimated UI-thread gliding Soft Sage active pill */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.glidingCapsule,
+            { backgroundColor: tokens.activeTabCapsule },
+            capsuleAnimStyle,
+          ]}
+        />
+
         {renderTab('home', 'Home', 'tab-home', Home)}
         {renderTab('activity', 'Activity', 'tab-activity', Activity)}
 
@@ -130,6 +200,7 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   dockBar: {
+    position: 'relative',
     borderRadius: 28,
     borderWidth: 1,
     paddingHorizontal: 8,
@@ -139,8 +210,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     elevation: 6,
   },
+  glidingCapsule: {
+    position: 'absolute',
+    left: 0,
+    top: 6,
+    borderRadius: 18,
+    zIndex: 0,
+  },
   tabPress: {
     flex: 1,
+    zIndex: 1,
   },
   tabCapsule: {
     borderRadius: 18,
@@ -160,6 +239,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: -22,
     marginBottom: -4,
+    zIndex: 2,
   },
   fabTouch: {
     alignItems: 'center',

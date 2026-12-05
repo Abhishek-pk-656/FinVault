@@ -22,6 +22,16 @@ appId: com.finvault.app
     visible:
       id: "card-vault-modal"
     timeout: 10000
+- assertVisible:
+    id: "vault-card-0"
+- tapOn:
+    id: "vault-flip-btn"
+- extendedWaitUntil:
+    visible:
+      id: "vault-flip-front-btn"
+    timeout: 5000
+- tapOn:
+    id: "vault-flip-front-btn"
 - tapOn:
     id: "card-vault-close-btn"
 - extendedWaitUntil:

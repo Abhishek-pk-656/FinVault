@@ -1,16 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Animated,
-  Easing,
   Pressable,
   StyleSheet,
   Text,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import { MOTION_TOKENS } from '@finvault/ui/motion';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useMobileTheme } from '../../providers/MobileThemeProvider';
 import { FONT_FAMILIES } from '../../lib/theme/tokens';
+import { FINVAULT_SPRING } from './physics';
 import { haptics } from './haptics';
 
 export interface SegmentOption<T extends string> {
@@ -29,8 +33,7 @@ interface SlidingSegmentBarProps<T extends string> {
 
 /**
  * SlidingSegmentBar
- * Native `useNativeDriver: true` `translateX` gliding capsule (150ms cubic-out)
- * for Wallet (`Accounts | Jars | EMIs`), Activity (`Feed | Stats`), and 5-Mode Quick Add.
+ * UI-thread Reanimated spring-gliding capsule for Wallet, Activity, and 5-Mode Quick Add.
  */
 export function SlidingSegmentBar<T extends string>({
   options,
@@ -40,8 +43,9 @@ export function SlidingSegmentBar<T extends string>({
   ariaLabel,
 }: SlidingSegmentBarProps<T>) {
   const { tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const [containerWidth, setContainerWidth] = useState(0);
-  const translateX = useRef(new Animated.Value(0)).current;
+  const translateX = useSharedValue(0);
 
   const activeIdx = Math.max(
     0,
@@ -53,22 +57,26 @@ export function SlidingSegmentBar<T extends string>({
 
   useEffect(() => {
     if (segWidth <= 0) return;
-    Animated.timing(translateX, {
-      toValue: activeIdx * segWidth,
-      duration: MOTION_TOKENS.durations.tab,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [activeIdx, segWidth, translateX]);
+    const target = activeIdx * segWidth;
+    if (reducedMotion) {
+      translateX.value = target;
+    } else {
+      translateX.value = withSpring(target, FINVAULT_SPRING);
+    }
+  }, [activeIdx, segWidth, reducedMotion, translateX]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     if (w > 0 && w !== containerWidth) {
       setContainerWidth(w);
       const nextSeg = (w - paddingPx * 2) / Math.max(1, options.length);
-      translateX.setValue(activeIdx * nextSeg);
+      translateX.value = activeIdx * nextSeg;
     }
   };
+
+  const pillAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
 
   const pillBg = variant === 'moss' ? tokens.accent : tokens.card;
 
@@ -94,8 +102,8 @@ export function SlidingSegmentBar<T extends string>({
               width: segWidth,
               backgroundColor: pillBg,
               borderColor: variant === 'moss' ? tokens.accent : tokens.cardBorder,
-              transform: [{ translateX }],
             },
+            pillAnimStyle,
           ]}
         />
       )}

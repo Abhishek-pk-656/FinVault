@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
@@ -29,6 +29,9 @@ import { BankLogo } from '../components/ui/BankLogo';
 import { AccountLabelPill } from '../components/ui/AccountLabelPill';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { SmoothCollapsible } from '../components/motion/SmoothCollapsible';
+import { FluidSheet } from '../components/motion/FluidSheet';
+import { RollingCurrencyText } from '../components/motion/RollingCurrencyText';
+import { cardStaggerEnter } from '../components/motion/physics';
 
 const FULL_MONTHS = [
   'January',
@@ -48,6 +51,7 @@ const FULL_MONTHS = [
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const { fmt, fmtUnmasked } = useMobilePrivacy();
   const {
     snapshot,
@@ -179,6 +183,7 @@ export const HomeScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* Visual Group 1: Hero Safe-to-Spend Card */}
+        <Animated.View entering={cardStaggerEnter(0, reducedMotion)}>
         <TactilePressable
           testID="hero-safe-to-spend-card"
           haptic="light"
@@ -203,15 +208,14 @@ export const HomeScreen: React.FC = () => {
             </View>
           </View>
 
-          <Text
+          <RollingCurrencyText
             testID="home-safe-to-spend-amount"
+            valueMinor={safeToSpend.safeToSpendMinor}
             style={[
               styles.heroAmount,
               { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.extrabold },
             ]}
-          >
-            {fmt(safeToSpend.safeToSpendMinor)}
-          </Text>
+          />
 
           <ProportionalLiquidityRibbon
             freeMinor={safeToSpend.safeToSpendMinor > 0n ? safeToSpend.safeToSpendMinor : 0n}
@@ -235,9 +239,11 @@ export const HomeScreen: React.FC = () => {
             </View>
           )}
         </TactilePressable>
+        </Animated.View>
 
         {/* Visual Group 2: Monthly Pulse (Current-Month Spotlight) */}
-        <View
+        <Animated.View
+          entering={cardStaggerEnter(1, reducedMotion)}
           testID="monthly-pulse-card"
           style={[
             styles.card,
@@ -291,10 +297,11 @@ export const HomeScreen: React.FC = () => {
           </View>
 
           <CurrentMonthPulseChart months={snapshot.monthlyPulse} heightPx={86} />
-        </View>
+        </Animated.View>
 
         {/* Visual Group 3: Upcoming (14 Days) Bills & EMIs */}
-        <View
+        <Animated.View
+          entering={cardStaggerEnter(2, reducedMotion)}
           testID="upcoming-bills-card"
           style={[
             styles.card,
@@ -381,27 +388,22 @@ export const HomeScreen: React.FC = () => {
               ))}
             </View>
           )}
-        </View>
+        </Animated.View>
       </ScrollView>
 
-      {/* Smooth 180ms Liquidity Breakdown Bottom Sheet Modal */}
-      <Modal
+      {/* Velocity-Aware Liquidity Breakdown Bottom Sheet */}
+      <FluidSheet
         visible={breakdownOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setBreakdownOpen(false)}
+        onClose={() => setBreakdownOpen(false)}
+        sheetStyle={[
+          styles.sheetContainer,
+          {
+            backgroundColor: tokens.canvas,
+            borderColor: tokens.cardBorder,
+            paddingBottom: Math.max(insets.bottom, 16) + 12,
+          },
+        ]}
       >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.sheetContainer,
-              {
-                backgroundColor: tokens.canvas,
-                borderColor: tokens.cardBorder,
-                paddingBottom: Math.max(insets.bottom, 16) + 12,
-              },
-            ]}
-          >
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                 Fund Distribution
@@ -530,9 +532,7 @@ export const HomeScreen: React.FC = () => {
                 </Text>
               </TactilePressable>
             </View>
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
     </View>
   );
 };

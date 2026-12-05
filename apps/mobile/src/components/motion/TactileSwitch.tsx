@@ -1,7 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
-import { MOTION_TOKENS } from '@finvault/ui/motion';
+import React, { useEffect } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useMobileTheme } from '../../providers/MobileThemeProvider';
+import { FINVAULT_SPRING } from './physics';
 import { haptics } from './haptics';
 
 interface TactileSwitchProps {
@@ -20,16 +26,21 @@ export const TactileSwitch: React.FC<TactileSwitchProps> = ({
   disabled = false,
 }) => {
   const { tokens } = useMobileTheme();
-  const translateX = useRef(new Animated.Value(checked ? 20 : 0)).current;
+  const reducedMotion = useReducedMotion();
+  const translateX = useSharedValue(checked ? 20 : 0);
 
   useEffect(() => {
-    Animated.timing(translateX, {
-      toValue: checked ? 20 : 0,
-      duration: MOTION_TOKENS.durations.toggle,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [checked, translateX]);
+    const target = checked ? 20 : 0;
+    if (reducedMotion) {
+      translateX.value = target;
+    } else {
+      translateX.value = withSpring(target, FINVAULT_SPRING);
+    }
+  }, [checked, reducedMotion, translateX]);
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
 
   return (
     <Pressable
@@ -57,8 +68,8 @@ export const TactileSwitch: React.FC<TactileSwitchProps> = ({
           styles.thumb,
           {
             backgroundColor: checked ? tokens.onAccent : tokens.card,
-            transform: [{ translateX }],
           },
+          thumbStyle,
         ]}
       />
     </Pressable>

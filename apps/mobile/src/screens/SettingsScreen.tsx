@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   Alert,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   CloudUpload,
@@ -40,6 +40,8 @@ import { useFinVaultMobile } from '../providers/FinVaultMobileProvider';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { SlidingSegmentBar } from '../components/motion/SlidingSegmentBar';
 import { TactileSwitch } from '../components/motion/TactileSwitch';
+import { FluidDragHandleBar, FluidSheet } from '../components/motion/FluidSheet';
+import { cardStaggerEnter } from '../components/motion/physics';
 import { haptics } from '../components/motion/haptics';
 
 export const SettingsScreen: React.FC = () => {
@@ -47,6 +49,7 @@ export const SettingsScreen: React.FC = () => {
   const { session, userEmail, isOfflineGuest, signInWithGoogle, signOut } = useAuth();
   const { isSyncing, pendingCount, triggerSync } = useSyncStatus();
   const { themeMode, setThemeMode, tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const {
     currencyCode,
     numberFormat,
@@ -151,19 +154,21 @@ export const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <Modal
+    <FluidSheet
       visible={isSettingsOpen}
-      animationType="slide"
-      presentationStyle="fullScreen"
-      onRequestClose={closeSettings}
+      onClose={closeSettings}
+      variant="full-screen"
     >
       <View testID="settings-modal" style={[styles.container, { backgroundColor: tokens.canvas }]}>
+        <View style={{ paddingTop: Math.max(insets.top, 18) }}>
+          <FluidDragHandleBar onDismiss={closeSettings} />
+        </View>
         {/* Visual Group 1: Settings Header */}
         <View
           style={[
             styles.header,
             {
-              paddingTop: Math.max(insets.top, 24) + 8,
+              paddingTop: 6,
               borderBottomColor: tokens.divider,
             },
           ]}
@@ -186,7 +191,10 @@ export const SettingsScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           {/* Visual Group 2: Account, Appearance & Currency */}
-          <View style={[styles.card, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}>
+          <Animated.View
+            entering={cardStaggerEnter(0, reducedMotion)}
+            style={[styles.card, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}
+          >
             <Text style={[styles.cardEyebrow, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.bold }]}>
               CLOUD ACCOUNT & DELTA SYNC
             </Text>
@@ -239,9 +247,12 @@ export const SettingsScreen: React.FC = () => {
                 </>
               )}
             </View>
-          </View>
+          </Animated.View>
 
-          <View style={[styles.card, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
+          <Animated.View
+            entering={cardStaggerEnter(1, reducedMotion)}
+            style={[styles.card, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}
+          >
             <Text style={[styles.cardTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
               Appearance Theme
             </Text>
@@ -254,9 +265,12 @@ export const SettingsScreen: React.FC = () => {
                 { value: 'system', label: 'System', testID: 'theme-system-btn' },
               ]}
             />
-          </View>
+          </Animated.View>
 
-          <View style={[styles.card, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
+          <Animated.View
+            entering={cardStaggerEnter(2, reducedMotion)}
+            style={[styles.card, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}
+          >
             <Text style={[styles.cardTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
               Display Currency & Grouping
             </Text>
@@ -290,7 +304,7 @@ export const SettingsScreen: React.FC = () => {
                 { value: 'en-US', label: 'Intl (100,000)' },
               ]}
             />
-          </View>
+          </Animated.View>
 
           {/* Visual Group 3: Privacy Switches, Categories, Recurring Bills & Exports */}
           <View style={[styles.card, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
@@ -488,7 +502,7 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </ScrollView>
       </View>
-    </Modal>
+    </FluidSheet>
   );
 };
 

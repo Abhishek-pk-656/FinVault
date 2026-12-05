@@ -41,23 +41,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function bootstrapAuth() {
       try {
-        const initialUrl = await Linking.getInitialURL();
-        if (initialUrl && initialUrl.includes('auth/callback')) {
-          await handleAuthRedirectUrl(initialUrl);
-        }
+        const [, sessionRes, guestFlag] = await Promise.all([
+          Linking.getInitialURL().then(async (initialUrl) => {
+            if (initialUrl && initialUrl.includes('auth/callback')) {
+              await handleAuthRedirectUrl(initialUrl);
+            }
+          }),
+          supabase.auth.getSession(),
+          ExpoSecureStoreAdapter.getItem('finvault_offline_guest_v1'),
+        ]);
 
-        const { data } = await supabase.auth.getSession();
-        const existingSession = data?.session ?? null;
+        const existingSession = sessionRes?.data?.session ?? null;
 
         if (!mounted) return;
         setSession(existingSession);
 
-        if (!existingSession) {
-          const guestFlag = await ExpoSecureStoreAdapter.getItem('finvault_offline_guest_v1');
-          if (mounted && guestFlag === '1') {
-            setIsOfflineGuest(true);
-            setIsBiometricUnlocked(true);
-          }
+        if (!existingSession && guestFlag === '1') {
+          setIsOfflineGuest(true);
+          setIsBiometricUnlocked(true);
         }
 
         if (existingSession && !biometricCheckedOnBootRef.current) {

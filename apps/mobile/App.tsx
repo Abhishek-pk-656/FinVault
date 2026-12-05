@@ -1,5 +1,7 @@
+import 'react-native-gesture-handler';
 import React from 'react';
 import { registerRootComponent } from 'expo';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   PlusJakartaSans_400Regular,
@@ -32,23 +34,25 @@ export default function App() {
   }
 
   return (
-    <ErrorBoundary>
-      <SafeAreaProvider>
-        <MobileThemeProvider>
-          <MobilePrivacyProvider>
-            <AuthProvider>
-              <DatabaseProvider>
-                <SyncProvider>
-                  <FinVaultMobileProvider>
-                    <RootNavigator />
-                  </FinVaultMobileProvider>
-                </SyncProvider>
-              </DatabaseProvider>
-            </AuthProvider>
-          </MobilePrivacyProvider>
-        </MobileThemeProvider>
-      </SafeAreaProvider>
-    </ErrorBoundary>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ErrorBoundary>
+        <SafeAreaProvider>
+          <MobileThemeProvider>
+            <MobilePrivacyProvider>
+              <AuthProvider>
+                <DatabaseProvider>
+                  <SyncProvider>
+                    <FinVaultMobileProvider>
+                      <RootNavigator />
+                    </FinVaultMobileProvider>
+                  </SyncProvider>
+                </DatabaseProvider>
+              </AuthProvider>
+            </MobilePrivacyProvider>
+          </MobileThemeProvider>
+        </SafeAreaProvider>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }
 

@@ -1,14 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Animated,
-  Easing,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
@@ -31,6 +34,8 @@ import { SlidingSegmentBar } from '../components/motion/SlidingSegmentBar';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { TactileSwitch } from '../components/motion/TactileSwitch';
 import { SmoothCollapsible } from '../components/motion/SmoothCollapsible';
+import { FluidDragHandleBar, FluidSheet } from '../components/motion/FluidSheet';
+import { FINVAULT_PRESS_SPRING } from '../components/motion/physics';
 import { haptics } from '../components/motion/haptics';
 import { BankLogo } from '../components/ui/BankLogo';
 import { CategoryIcon } from '../components/ui/CategoryIcon';
@@ -97,7 +102,8 @@ export const QuickAddModal: React.FC = () => {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const amountBumpAnim = useRef(new Animated.Value(1)).current;
+  const reducedMotion = useReducedMotion();
+  const amountBumpScale = useSharedValue(1);
 
   const assetWallets = useMemo(
     () =>
@@ -184,14 +190,14 @@ export const QuickAddModal: React.FC = () => {
   const amountMinor = useMemo(() => parseDecimalToMinor(amountInput, 2), [amountInput]);
 
   const pulseAmountDisplay = () => {
-    amountBumpAnim.setValue(1.03);
-    Animated.timing(amountBumpAnim, {
-      toValue: 1,
-      duration: 90,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
+    if (reducedMotion) return;
+    amountBumpScale.value = 1.038;
+    amountBumpScale.value = withSpring(1, FINVAULT_PRESS_SPRING);
   };
+
+  const amountStageAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: amountBumpScale.value }],
+  }));
 
   const handleKeyPress = (key: string) => {
     pulseAmountDisplay();
@@ -399,17 +405,22 @@ export const QuickAddModal: React.FC = () => {
       : [];
 
   return (
-    <Modal visible={isQuickAddOpen} animationType="slide" onRequestClose={closeQuickAdd}>
+    <FluidSheet
+      visible={isQuickAddOpen}
+      onClose={closeQuickAdd}
+      variant="full-screen"
+    >
       <View
         testID="quick-add-modal"
         style={[
           styles.root,
           {
             backgroundColor: tokens.canvas,
-            paddingTop: Math.max(insets.top, 20) + 6,
+            paddingTop: Math.max(insets.top, 18),
           },
         ]}
       >
+        <FluidDragHandleBar onDismiss={closeQuickAdd} />
         {/* Top Bar & 5-Mode Switcher */}
         <View style={styles.topHeaderBlock}>
           <View style={styles.headerRow}>
@@ -496,7 +507,7 @@ export const QuickAddModal: React.FC = () => {
           </SmoothCollapsible>
 
           {/* Hero Amount Display */}
-          <Animated.View style={[styles.amountStage, { transform: [{ scale: amountBumpAnim }] }]}>
+          <Animated.View style={[styles.amountStage, amountStageAnimStyle]}>
             <Text style={[styles.currencySign, { color: tokens.inkSecondary, fontFamily: FONT_FAMILIES.bold }]}>
               {currencySym}
             </Text>
@@ -1115,7 +1126,7 @@ export const QuickAddModal: React.FC = () => {
           </View>
         )}
       </View>
-    </Modal>
+    </FluidSheet>
   );
 };
 

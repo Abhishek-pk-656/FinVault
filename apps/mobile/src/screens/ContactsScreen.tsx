@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   ScrollView,
   Share,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   CheckCircle2,
@@ -28,6 +28,8 @@ import { useMobilePrivacy } from '../providers/MobilePrivacyProvider';
 import { useFinVaultMobile } from '../providers/FinVaultMobileProvider';
 import { TactilePressable } from '../components/motion/TactilePressable';
 import { SlidingSegmentBar } from '../components/motion/SlidingSegmentBar';
+import { FluidDragHandleBar, FluidSheet } from '../components/motion/FluidSheet';
+import { cardStaggerEnter } from '../components/motion/physics';
 import { TopUtilityBar } from '../components/ui/TopUtilityBar';
 import { BilateralIouAxis } from '../components/ui/BilateralIouAxis';
 import { haptics } from '../components/motion/haptics';
@@ -37,6 +39,7 @@ type ContactsFilter = 'all' | 'person' | 'business' | 'trips';
 export const ContactsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { tokens } = useMobileTheme();
+  const reducedMotion = useReducedMotion();
   const { fmt } = useMobilePrivacy();
   const { snapshot, openQuickAdd, openSettings, mutateWorkspace } = useFinVaultMobile();
 
@@ -281,7 +284,8 @@ export const ContactsScreen: React.FC = () => {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
-        <View
+        <Animated.View
+          entering={cardStaggerEnter(0, reducedMotion)}
           testID="bilateral-iou-card"
           style={[styles.heroCard, { backgroundColor: tokens.heroWashStart, borderColor: tokens.heroBorder }]}
         >
@@ -303,7 +307,7 @@ export const ContactsScreen: React.FC = () => {
           </View>
 
           <BilateralIouAxis netMinor={totalNetIouMinor} />
-        </View>
+        </Animated.View>
 
         {/* Visual Group 2: Filter Pills */}
         <SlidingSegmentBar
@@ -402,10 +406,16 @@ export const ContactsScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* New Contact / Business / Trip Modal */}
-      <Modal visible={showNewModal} transparent animationType="slide" onRequestClose={() => setShowNewModal(false)}>
-        <View style={styles.sheetBackdrop}>
-          <View style={[styles.sheetCard, { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) }]}>
+      {/* Velocity-Aware New Contact / Business / Trip Sheet */}
+      <FluidSheet
+        visible={showNewModal}
+        onClose={() => setShowNewModal(false)}
+        dragEntireSheet
+        sheetStyle={[
+          styles.sheetCard,
+          { backgroundColor: tokens.card, borderColor: tokens.cardBorder, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
+      >
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                 Create Person, Business or Trip
@@ -484,20 +494,20 @@ export const ContactsScreen: React.FC = () => {
                 Create {newKind === 'trip' ? 'Trip Space' : 'Contact'}
               </Text>
             </TactilePressable>
-          </View>
-        </View>
-      </Modal>
+      </FluidSheet>
 
-      {/* Contact Chat Ledger / Business Modal */}
-      <Modal
+      {/* Contact Chat Ledger / Business Detail Screen */}
+      <FluidSheet
         visible={Boolean(selectedContact)}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setSelectedContact(null)}
+        onClose={() => setSelectedContact(null)}
+        variant="full-screen"
       >
         {selectedContact && (
           <View style={[styles.container, { backgroundColor: tokens.canvas }]}>
-            <View style={[styles.fullHeader, { paddingTop: Math.max(insets.top, 24) + 8, borderBottomColor: tokens.divider }]}>
+            <View style={{ paddingTop: Math.max(insets.top, 18) }}>
+              <FluidDragHandleBar onDismiss={() => setSelectedContact(null)} />
+            </View>
+            <View style={[styles.fullHeader, { paddingTop: 6, borderBottomColor: tokens.divider }]}>
               <View>
                 <Text style={[styles.sheetTitle, { color: tokens.inkPrimary, fontFamily: FONT_FAMILIES.bold }]}>
                   {selectedContact.name}
@@ -678,14 +688,13 @@ export const ContactsScreen: React.FC = () => {
             </View>
           </View>
         )}
-      </Modal>
+      </FluidSheet>
 
-      {/* Trip Space Modal */}
-      <Modal
+      {/* Trip Space Screen */}
+      <FluidSheet
         visible={Boolean(selectedTrip && tripDetails)}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setSelectedTrip(null)}
+        onClose={() => setSelectedTrip(null)}
+        variant="full-screen"
       >
         {selectedTrip && tripDetails && (
           <View style={[styles.container, { backgroundColor: tokens.canvas }]}>
@@ -857,7 +866,7 @@ export const ContactsScreen: React.FC = () => {
             </View>
           </View>
         )}
-      </Modal>
+      </FluidSheet>
     </View>
   );
 };

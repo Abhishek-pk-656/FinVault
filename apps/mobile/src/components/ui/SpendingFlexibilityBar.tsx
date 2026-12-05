@@ -1,15 +1,41 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { computeSpendingFlexibilityMetrics } from '@finvault/ui/geometry';
-import { livelyDataPalette } from '../../lib/theme/tokens';
+import { FONT_FAMILIES, livelyDataPalette } from '../../lib/theme/tokens';
 import { useMobileTheme } from '../../providers/MobileThemeProvider';
 import { useMobilePrivacy } from '../../providers/MobilePrivacyProvider';
-import { FONT_FAMILIES } from '../../lib/theme/tokens';
+import { FINVAULT_SPRING } from '../motion/physics';
 
 interface SpendingFlexibilityBarProps {
   fixedMinor: bigint | string;
   flexibleMinor: bigint | string;
 }
+
+const AnimatedFlexBarSegment: React.FC<{ grow: number; color: string }> = ({ grow, color }) => {
+  const reducedMotion = useReducedMotion();
+  const safeGrow = grow > 0 ? grow : 1;
+  const growVal = useSharedValue(safeGrow);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      growVal.value = safeGrow;
+    } else {
+      growVal.value = withSpring(safeGrow, FINVAULT_SPRING);
+    }
+  }, [safeGrow, reducedMotion, growVal]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    flexGrow: Math.max(0.01, growVal.value),
+  }));
+
+  return <Animated.View style={[styles.seg, { backgroundColor: color }, animStyle]} />;
+};
 
 export const SpendingFlexibilityBar: React.FC<SpendingFlexibilityBarProps> = ({
   fixedMinor,
@@ -28,25 +54,15 @@ export const SpendingFlexibilityBar: React.FC<SpendingFlexibilityBarProps> = ({
         ]}
       >
         {metrics.fixedBps > 0 && (
-          <View
-            style={[
-              styles.seg,
-              {
-                flexGrow: metrics.fixedBps,
-                backgroundColor: livelyDataPalette.teal,
-              },
-            ]}
+          <AnimatedFlexBarSegment
+            grow={metrics.fixedBps}
+            color={livelyDataPalette.teal}
           />
         )}
         {metrics.flexibleBps > 0 && (
-          <View
-            style={[
-              styles.seg,
-              {
-                flexGrow: metrics.flexibleBps,
-                backgroundColor: livelyDataPalette.moss,
-              },
-            ]}
+          <AnimatedFlexBarSegment
+            grow={metrics.flexibleBps}
+            color={livelyDataPalette.moss}
           />
         )}
       </View>
@@ -120,7 +136,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   amount: {
-    fontSize: 15,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
   },
 });

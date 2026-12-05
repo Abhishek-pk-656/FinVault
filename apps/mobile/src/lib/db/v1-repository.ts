@@ -262,45 +262,58 @@ export class FinVaultMobileRepository {
       `SELECT id FROM categories WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`,
       [userId]
     );
-    if (existingCats.length === 0) {
-      const catDefs: Array<[string, string, 'expense' | 'income', ExpenseNature, string, string, string | null, number]> = [
-        ['cat-dining', 'Dining', 'expense', 'flexible', 'utensils', '#D4623B', '1000000', 1],
-        ['cat-groceries', 'Groceries', 'expense', 'flexible', 'shopping-basket', '#2E7D4F', null, 2],
-        ['cat-transit', 'Transit', 'expense', 'flexible', 'train-front', '#DE9B28', null, 3],
-        ['cat-travel', 'Travel', 'expense', 'flexible', 'plane', '#2B838C', null, 4],
-        ['cat-bills', 'Bills', 'expense', 'fixed', 'receipt', '#DE9B28', '600000', 5],
-        ['cat-shopping', 'Shopping', 'expense', 'flexible', 'shopping-bag', '#96526D', '500000', 6],
-        ['cat-health', 'Health', 'expense', 'flexible', 'heart-pulse', '#2B838C', null, 7],
-        ['cat-rent', 'Rent', 'expense', 'fixed', 'home', '#2E7D4F', null, 8],
-        ['cat-other', 'More', 'expense', 'flexible', 'layout-grid', '#5B655D', null, 9],
-        ['cat-salary', 'Salary', 'income', 'flexible', 'briefcase', '#2E7D4F', null, 10],
-        ['cat-freelance', 'Freelance', 'income', 'flexible', 'laptop', '#2B838C', null, 11],
-        ['cat-refund', 'Refunds', 'income', 'flexible', 'rotate-ccw', '#2E7D4F', null, 12],
-      ];
-      for (const [id, name, type, nature, icon, color, cap, order] of catDefs) {
-        const scopedId = userId === 'local-user' ? id : `${id}-${userId.slice(0, 8)}`;
+    if (existingCats.length > 0 && existingAccs.length > 0) {
+      const existingSettings = await this.adapter.queryOne<{ id: string }>(
+        `SELECT id FROM user_settings WHERE user_id = ? AND deleted_at IS NULL`,
+        [userId]
+      );
+      if (existingSettings) return;
+    }
+
+    await this.adapter.transaction(async () => {
+      const existingAccsInTx = await this.adapter.query<{ id: string }>(
+        `SELECT id FROM accounts WHERE user_id = ? LIMIT 1`,
+        [userId]
+      );
+      if (existingCats.length === 0) {
+        const catDefs: Array<[string, string, 'expense' | 'income', ExpenseNature, string, string, string | null, number]> = [
+          ['cat-dining', 'Dining', 'expense', 'flexible', 'utensils', '#D4623B', '1000000', 1],
+          ['cat-groceries', 'Groceries', 'expense', 'flexible', 'shopping-basket', '#2E7D4F', null, 2],
+          ['cat-transit', 'Transit', 'expense', 'flexible', 'train-front', '#DE9B28', null, 3],
+          ['cat-travel', 'Travel', 'expense', 'flexible', 'plane', '#2B838C', null, 4],
+          ['cat-bills', 'Bills', 'expense', 'fixed', 'receipt', '#DE9B28', '600000', 5],
+          ['cat-shopping', 'Shopping', 'expense', 'flexible', 'shopping-bag', '#96526D', '500000', 6],
+          ['cat-health', 'Health', 'expense', 'flexible', 'heart-pulse', '#2B838C', null, 7],
+          ['cat-rent', 'Rent', 'expense', 'fixed', 'home', '#2E7D4F', null, 8],
+          ['cat-other', 'More', 'expense', 'flexible', 'layout-grid', '#5B655D', null, 9],
+          ['cat-salary', 'Salary', 'income', 'flexible', 'briefcase', '#2E7D4F', null, 10],
+          ['cat-freelance', 'Freelance', 'income', 'flexible', 'laptop', '#2B838C', null, 11],
+          ['cat-refund', 'Refunds', 'income', 'flexible', 'rotate-ccw', '#2E7D4F', null, 12],
+        ];
+        for (const [id, name, type, nature, icon, color, cap, order] of catDefs) {
+          const scopedId = userId === 'local-user' ? id : `${id}-${userId.slice(0, 8)}`;
+          await this.adapter.run(
+            `INSERT OR IGNORE INTO categories (id, user_id, name, type, expense_nature, icon_name, color_token, monthly_cap_minor, is_system, display_order, version, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?)`,
+            [scopedId, userId, name, type, nature, icon, color, cap ? Number(cap) : null, order, nowIso, nowIso]
+          );
+        }
+      }
+
+      // Ensure user_settings row exists
+      const existingSettings = await this.adapter.queryOne<{ id: string }>(
+        `SELECT id FROM user_settings WHERE user_id = ? AND deleted_at IS NULL`,
+        [userId]
+      );
+      if (!existingSettings) {
         await this.adapter.run(
-          `INSERT OR IGNORE INTO categories (id, user_id, name, type, expense_nature, icon_name, color_token, monthly_cap_minor, is_system, display_order, version, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?)`,
-          [scopedId, userId, name, type, nature, icon, color, cap ? Number(cap) : null, order, nowIso, nowIso]
+          `INSERT INTO user_settings (id, user_id, currency_code, number_format, theme_mode, default_privacy_mode, biometric_lock_enabled, vault_biometric_required, bill_reminder_days, quick_repeat_json, version, created_at, updated_at)
+           VALUES (?, ?, 'INR', 'en-IN', 'light', 0, 1, 1, 2, '[]', 1, ?, ?)`,
+          [generateUUID(), userId, nowIso, nowIso]
         );
       }
-    }
 
-    // Ensure user_settings row exists
-    const existingSettings = await this.adapter.queryOne<{ id: string }>(
-      `SELECT id FROM user_settings WHERE user_id = ? AND deleted_at IS NULL`,
-      [userId]
-    );
-    if (!existingSettings) {
-      await this.adapter.run(
-        `INSERT INTO user_settings (id, user_id, currency_code, number_format, theme_mode, default_privacy_mode, biometric_lock_enabled, vault_biometric_required, bill_reminder_days, quick_repeat_json, version, created_at, updated_at)
-         VALUES (?, ?, 'INR', 'en-IN', 'light', 0, 1, 1, 2, '[]', 1, ?, ?)`,
-        [generateUUID(), userId, nowIso, nowIso]
-      );
-    }
-
-    if (existingAccs.length > 0) return;
+      if (existingAccsInTx.length > 0) return;
 
     const uidPrefix = userId === 'local-user' ? '' : `${userId.slice(0, 6)}-`;
     const accHdfc = `${uidPrefix}acc-hdfc`;
@@ -486,22 +499,23 @@ export class FinVaultMobileRepository {
       { id: `${uidPrefix}tx-villa`, date: addDaysIso(now, -4), desc: 'Goa Villa Deposit (Split)', cat: catTravelId, debitAcc: accExp, creditAcc: accHdfc, amt: 595000n, contact: cRahul, trip: tripGoa, jar: jarGoa },
     ];
 
-    for (const tx of starterTxs) {
-      await this.adapter.run(
-        `INSERT OR IGNORE INTO transactions (id, user_id, idempotency_key, transaction_date, description, category_id, contact_id, trip_id, jar_id, is_refund, is_reconciled, is_deleted, created_at, updated_at, version)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?, 1)`,
-        [tx.id, userId, tx.id, tx.date, tx.desc, tx.cat, tx.contact ?? null, tx.trip ?? null, tx.jar ?? null, nowIso, nowIso]
-      );
-      await this.adapter.run(
-        `INSERT OR IGNORE INTO journal_entries (id, user_id, transaction_id, account_id, amount_minor, direction, created_at)
-         VALUES (?, ?, ?, ?, ?, 'DEBIT', ?),
-                (?, ?, ?, ?, ?, 'CREDIT', ?)`,
-        [
-          `${tx.id}-d`, userId, tx.id, tx.debitAcc, tx.amt, nowIso,
-          `${tx.id}-c`, userId, tx.id, tx.creditAcc, tx.amt, nowIso,
-        ]
-      );
-    }
+        for (const tx of starterTxs) {
+        await this.adapter.run(
+          `INSERT OR IGNORE INTO transactions (id, user_id, idempotency_key, transaction_date, description, category_id, contact_id, trip_id, jar_id, is_refund, is_reconciled, is_deleted, created_at, updated_at, version)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?, 1)`,
+          [tx.id, userId, tx.id, tx.date, tx.desc, tx.cat, tx.contact ?? null, tx.trip ?? null, tx.jar ?? null, nowIso, nowIso]
+        );
+        await this.adapter.run(
+          `INSERT OR IGNORE INTO journal_entries (id, user_id, transaction_id, account_id, amount_minor, direction, created_at)
+           VALUES (?, ?, ?, ?, ?, 'DEBIT', ?),
+                  (?, ?, ?, ?, ?, 'CREDIT', ?)`,
+          [
+            `${tx.id}-d`, userId, tx.id, tx.debitAcc, tx.amt, nowIso,
+            `${tx.id}-c`, userId, tx.id, tx.creditAcc, tx.amt, nowIso,
+          ]
+        );
+      }
+    });
   }
 
   public async loadSnapshot(userId: string): Promise<MobileWorkspaceSnapshot> {

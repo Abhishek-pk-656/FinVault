@@ -1,14 +1,58 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import { computeCurrentMonthPulseMetrics, type MonthlyPulseInput } from '@finvault/ui/geometry';
 import { useMobileTheme } from '../../providers/MobileThemeProvider';
 import { useMobilePrivacy } from '../../providers/MobilePrivacyProvider';
 import { FONT_FAMILIES } from '../../lib/theme/tokens';
+import { FINVAULT_SPRING } from '../motion/physics';
 
 interface CurrentMonthPulseChartProps {
   months: ReadonlyArray<MonthlyPulseInput>;
   heightPx?: number;
 }
+
+const AnimatedPulseBar: React.FC<{
+  targetHeight: number;
+  width: number;
+  color: string;
+  delayMs: number;
+}> = ({ targetHeight, width, color, delayMs }) => {
+  const reducedMotion = useReducedMotion();
+  const safeTarget = targetHeight < 4 ? 4 : targetHeight;
+  const barHeight = useSharedValue(reducedMotion ? safeTarget : 4);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      barHeight.value = safeTarget;
+    } else {
+      barHeight.value = withDelay(delayMs, withSpring(safeTarget, FINVAULT_SPRING));
+    }
+  }, [safeTarget, delayMs, reducedMotion, barHeight]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    height: barHeight.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.bar,
+        {
+          width,
+          backgroundColor: color,
+        },
+        animStyle,
+      ]}
+    />
+  );
+};
 
 export const CurrentMonthPulseChart: React.FC<CurrentMonthPulseChartProps> = ({
   months,
@@ -21,10 +65,11 @@ export const CurrentMonthPulseChart: React.FC<CurrentMonthPulseChartProps> = ({
 
   return (
     <View style={styles.grid}>
-      {computed.months.map((pt) => {
+      {computed.months.map((pt, idx) => {
         const inH = ((barMaxPx * pt.incomeHeightPct) / 100) | 0;
         const outH = ((barMaxPx * pt.expenseHeightPct) / 100) | 0;
         const net = pt.incomeMinor - pt.expenseMinor;
+        const barWidth = pt.isCurrent ? 10 : 8;
 
         return (
           <View
@@ -62,25 +107,17 @@ export const CurrentMonthPulseChart: React.FC<CurrentMonthPulseChartProps> = ({
             )}
 
             <View style={[styles.barsWrap, { height: barMaxPx }]}>
-              <View
-                style={[
-                  styles.bar,
-                  {
-                    width: pt.isCurrent ? 10 : 8,
-                    height: inH < 4 ? 4 : inH,
-                    backgroundColor: pt.isCurrent ? tokens.accent : tokens.heroBorder,
-                  },
-                ]}
+              <AnimatedPulseBar
+                targetHeight={inH}
+                width={barWidth}
+                color={pt.isCurrent ? tokens.accent : tokens.heroBorder}
+                delayMs={idx * 30}
               />
-              <View
-                style={[
-                  styles.bar,
-                  {
-                    width: pt.isCurrent ? 10 : 8,
-                    height: outH < 4 ? 4 : outH,
-                    backgroundColor: pt.isCurrent ? tokens.inkPrimary : tokens.emiMuted,
-                  },
-                ]}
+              <AnimatedPulseBar
+                targetHeight={outH}
+                width={barWidth}
+                color={pt.isCurrent ? tokens.inkPrimary : tokens.emiMuted}
+                delayMs={idx * 30 + 25}
               />
             </View>
 
@@ -124,7 +161,7 @@ const styles = StyleSheet.create({
     top: -12,
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 9999,
+    borderRadius: 999,
     borderWidth: 1,
     zIndex: 2,
   },
@@ -138,10 +175,10 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   bar: {
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
   },
   monthLabel: {
-    fontSize: 11,
+    fontSize: 10,
   },
 });
