@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Coffee, ShoppingBag, Store, Utensils, Wifi } from 'lucide-react';
 import {
   CurrentMonthPulseChart,
@@ -13,6 +13,7 @@ import {
   useFinVaultTheme,
   usePrivacyMode,
 } from '@finvault/ui';
+import { animateBarsRefill, animateStaggerGroups } from '../../lib/motion';
 import { classifyTransaction } from '../../lib/export/exporters';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 
@@ -88,6 +89,16 @@ export const ActivityStatsTab: React.FC<ActivityStatsTabProps> = ({
   const [breakdownMode, setBreakdownMode] = useState<'expense' | 'income'>('expense');
   const [trendMode, setTrendMode] = useState<'bars' | 'net'>('bars');
   const [activeSliceId, setActiveSliceId] = useState<string | null>(null);
+  const statsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const cleanGroups = animateStaggerGroups(statsContainerRef.current);
+    const cleanBars = animateBarsRefill(statsContainerRef.current);
+    return () => {
+      cleanGroups();
+      cleanBars();
+    };
+  }, [monthKey, breakdownMode, trendMode]);
 
   const fmt = (minor: bigint, compact = false, showSign = false) =>
     formatCurrencyMinor(minor, {
@@ -217,12 +228,13 @@ export const ActivityStatsTab: React.FC<ActivityStatsTabProps> = ({
   }, [state.monthlyPulse]);
 
   return (
-    <div className="space-y-6">
+    <div ref={statsContainerRef} className="space-y-6">
       {/* ROW 1: 7 Cols ("Where It Went") + 5 Cols ("Top Merchants") */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Where It Went (7 cols) */}
         <section
           aria-label="Where It Went"
+          data-motion-group="true"
           className="lg:col-span-7 h-full rounded-3xl p-6 flex flex-col justify-between gap-5"
           style={{
             backgroundColor: tokens.card,
@@ -333,6 +345,7 @@ export const ActivityStatsTab: React.FC<ActivityStatsTabProps> = ({
         {/* Top Merchants (5 cols) */}
         <section
           aria-label="Top Merchants"
+          data-motion-group="true"
           className="lg:col-span-5 h-full rounded-3xl p-6 flex flex-col justify-between gap-3"
           style={{
             backgroundColor: tokens.card,
@@ -428,6 +441,7 @@ export const ActivityStatsTab: React.FC<ActivityStatsTabProps> = ({
         {/* Soft Sage Tonal Break: Spending Flexibility (4 cols) */}
         <section
           aria-label="Spending Flexibility"
+          data-motion-group="true"
           className="lg:col-span-4 h-full rounded-3xl p-6 flex flex-col justify-between gap-4"
           style={{
             background: `linear-gradient(180deg, ${tokens.heroWashStart} 0%, ${tokens.heroWashEnd} 100%)`,
@@ -481,6 +495,7 @@ export const ActivityStatsTab: React.FC<ActivityStatsTabProps> = ({
         {/* 6-Month Cash Flow (8 cols) */}
         <section
           aria-label="6-Month Cash Flow"
+          data-motion-group="true"
           className="lg:col-span-8 h-full rounded-3xl p-6 flex flex-col justify-between gap-4"
           style={{
             backgroundColor: tokens.card,
@@ -535,6 +550,7 @@ export const ActivityStatsTab: React.FC<ActivityStatsTabProps> = ({
                     </span>
                     <div className="h-[96px] flex items-end">
                       <span
+                        data-motion-bar="true"
                         className="w-5 rounded-t-md"
                         style={{
                           height: `${heightPx}px`,

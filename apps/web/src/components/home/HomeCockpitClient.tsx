@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -23,6 +23,8 @@ import {
   useFinVaultTheme,
   usePrivacyMode,
 } from '@finvault/ui';
+import { animateBarsRefill } from '../../lib/motion';
+import { RollingCurrency } from '../motion/RollingCurrency';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 import { LiquidityBreakdownSheet } from './LiquidityBreakdownSheet';
 
@@ -66,6 +68,11 @@ export const HomeCockpitClient: React.FC = () => {
     openQuickAdd,
   } = useFinVaultWorkspace();
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const pulseSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    return animateBarsRefill(pulseSectionRef.current);
+  }, [state.monthlyPulse]);
 
   const fmt = (minor: bigint) =>
     formatCurrencyMinor(minor, {
@@ -166,6 +173,7 @@ export const HomeCockpitClient: React.FC = () => {
           <section
             aria-label="Safe to Spend"
             data-testid="hero-safe-to-spend-card"
+            data-motion-group="true"
             className="rounded-3xl p-5 sm:p-6 flex flex-col gap-4 cursor-pointer"
             onClick={() => setBreakdownOpen(true)}
             style={{
@@ -199,7 +207,12 @@ export const HomeCockpitClient: React.FC = () => {
                 className="text-[40px] sm:text-[46px] leading-[48px] font-extrabold tracking-[-0.8px] tabular-nums"
                 style={{ ...privacyStyle, color: tokens.inkPrimary }}
               >
-                {fmt(safeToSpend.safeToSpendMinor)}
+                <RollingCurrency
+                  valueMinor={safeToSpend.safeToSpendMinor}
+                  currencyCode={currencyCode}
+                  numberFormat={numberFormat}
+                  privacyMasked={isPrivacyMasked}
+                />
               </p>
 
               {shortfallCount > 0 && (
@@ -239,8 +252,10 @@ export const HomeCockpitClient: React.FC = () => {
 
           {/* Group 2: Monthly Pulse (Current-Month Spotlight) */}
           <section
+            ref={pulseSectionRef}
             aria-label={monthTitle}
             data-testid="monthly-pulse-card"
+            data-motion-group="true"
             className="rounded-3xl p-5 sm:p-6 flex flex-col gap-5"
             style={{
               backgroundColor: tokens.card,
@@ -290,14 +305,33 @@ export const HomeCockpitClient: React.FC = () => {
                   color: savedMinor >= 0n ? tokens.accent : tokens.alertInk,
                 }}
               >
-                Saved {fmt(savedMinor)} ({savingsPctInt.toString()}%)
+                Saved{' '}
+                <RollingCurrency
+                  valueMinor={savedMinor}
+                  currencyCode={currencyCode}
+                  numberFormat={numberFormat}
+                  privacyMasked={isPrivacyMasked}
+                />{' '}
+                ({savingsPctInt.toString()}%)
               </span>
               <div className="flex items-center gap-5 text-sm font-medium tabular-nums">
                 <span style={{ ...privacyStyle, color: tokens.inkPrimary }}>
-                  In {fmt(currentInMinor)}
+                  In{' '}
+                  <RollingCurrency
+                    valueMinor={currentInMinor}
+                    currencyCode={currencyCode}
+                    numberFormat={numberFormat}
+                    privacyMasked={isPrivacyMasked}
+                  />
                 </span>
                 <span style={{ ...privacyStyle, color: tokens.inkSecondary }}>
-                  Out {fmt(currentOutMinor)}
+                  Out{' '}
+                  <RollingCurrency
+                    valueMinor={currentOutMinor}
+                    currencyCode={currencyCode}
+                    numberFormat={numberFormat}
+                    privacyMasked={isPrivacyMasked}
+                  />
                 </span>
               </div>
             </div>
@@ -330,6 +364,7 @@ export const HomeCockpitClient: React.FC = () => {
           <section
             aria-label="Upcoming bills and EMIs"
             data-testid="upcoming-bills-card"
+            data-motion-group="true"
             className="rounded-3xl p-5 flex flex-col gap-3"
             style={{
               backgroundColor: tokens.card,
@@ -450,6 +485,7 @@ export const HomeCockpitClient: React.FC = () => {
           <section
             aria-label="Wallets Snapshot"
             data-testid="wallets-snapshot-card"
+            data-motion-group="true"
             className="rounded-3xl p-5 flex flex-col gap-3"
             style={{
               backgroundColor: tokens.card,

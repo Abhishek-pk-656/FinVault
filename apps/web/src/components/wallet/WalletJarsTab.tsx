@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, ArrowUpRight, PauseCircle, Plus, ShoppingBag, X } from 'lucide-react';
 import {
@@ -14,6 +14,8 @@ import {
 } from '@finvault/ui';
 import type { JarPriorityState } from '@finvault/sync-engine/liquidity';
 import type { JarType } from '@finvault/db-types';
+import { animateStaggerGroups } from '../../lib/motion';
+import { RollingCurrency } from '../motion/RollingCurrency';
 import {
   createJarAction,
   reorderJarsAction,
@@ -252,11 +254,18 @@ export const WalletJarsTab: React.FC = () => {
     }
   };
 
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return animateStaggerGroups(wrapRef.current);
+  }, []);
+
   return (
-    <div className="space-y-6">
+    <div ref={wrapRef} className="space-y-6">
       {/* Group 1: Jars Summary */}
       <section
         aria-label="Jars Summary"
+        data-motion-group="true"
         className="rounded-3xl p-5 sm:p-6 space-y-2.5"
         style={{
           background: `linear-gradient(180deg, ${tokens.heroWashStart} 0%, ${tokens.heroWashEnd} 100%)`,
@@ -283,7 +292,12 @@ export const WalletJarsTab: React.FC = () => {
           className="text-[36px] leading-10 font-extrabold tracking-[-0.6px] tabular-nums"
           style={{ ...privacyStyle, color: tokens.inkPrimary }}
         >
-          {fmt(totalActiveMinor)}
+          <RollingCurrency
+            valueMinor={totalActiveMinor}
+            currencyCode={currencyCode}
+            numberFormat={numberFormat}
+            privacyMasked={isPrivacyMasked}
+          />
         </p>
 
         {totalPausedMinor > 0n && (
@@ -307,6 +321,7 @@ export const WalletJarsTab: React.FC = () => {
             <div
               key={js.jarId}
               data-testid={`jar-card-${js.jarId}`}
+              data-motion-group="true"
               className="rounded-3xl p-5 flex flex-col justify-between gap-4"
               style={{
                 backgroundColor: tokens.card,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -29,6 +29,8 @@ import {
 } from '@finvault/ui';
 import { planJarAutoTopUp, type JarAutoTopUpPlan } from '@finvault/sync-engine/liquidity';
 import type { TripSplitMethod } from '@finvault/db-types';
+import { animateOverlayEnter } from '../../lib/motion';
+import { useOverlayDepth } from '../providers/MotionShellProvider';
 import {
   useFinVaultWorkspace,
   type QuickAddMode,
@@ -81,6 +83,15 @@ export const QuickAddOverlay: React.FC = () => {
     quickAddDraft,
     closeQuickAdd,
   } = useFinVaultWorkspace();
+
+  const overlayBackdropRef = useRef<HTMLDivElement | null>(null);
+  const overlayPanelRef = useRef<HTMLDivElement | null>(null);
+  useOverlayDepth(isQuickAddOpen);
+
+  useEffect(() => {
+    if (!isQuickAddOpen) return;
+    return animateOverlayEnter(overlayPanelRef.current, overlayBackdropRef.current, { centered: true });
+  }, [isQuickAddOpen]);
 
   // Payment wallets = Liquid ASSET accounts + Credit Cards (LIABILITY)
   const paymentWallets = useMemo(
@@ -924,6 +935,7 @@ export const QuickAddOverlay: React.FC = () => {
 
   return (
     <div
+      ref={overlayBackdropRef}
       className="!mt-0 fixed inset-0 z-50 flex flex-col items-center justify-center sm:p-4"
       style={{
         backgroundColor: 'rgba(17, 21, 19, 0.45)',
@@ -937,6 +949,7 @@ export const QuickAddOverlay: React.FC = () => {
       data-testid="quick-add-overlay"
     >
       <div
+        ref={overlayPanelRef}
         className="w-full h-full sm:h-auto sm:max-h-[94vh] sm:max-w-[460px] sm:rounded-3xl flex flex-col justify-between overflow-hidden"
         style={{
           backgroundColor: tokens.canvas,

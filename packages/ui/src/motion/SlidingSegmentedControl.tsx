@@ -63,8 +63,8 @@ export function SlidingSegmentedControl<T extends string = string>({
             backgroundColor: accentPill ? tokens.accent : tokens.card,
             boxShadow: tokens.ambientShadow,
             transitionProperty: 'transform, background-color',
-            transitionDuration: `${duration}ms`,
-            transitionTimingFunction: MOTION_TOKENS.easing.standard,
+            transitionDuration: `${duration > 0 ? 280 : 0}ms`,
+            transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
           }}
         />
       )}

@@ -259,7 +259,7 @@ export const FinVaultWebProvider: React.FC<{
         onMaskedChange={handlePrivacyChange}
       >
         <WorkspaceContext.Provider value={contextValue}>
-          {children}
+          <MotionShellProvider>{children}</MotionShellProvider>
         </WorkspaceContext.Provider>
       </PrivacyModeProvider>
     </ThemeProvider>
@@ -273,6 +273,8 @@ export function useFinVaultWorkspace(): WorkspaceContextValue {
   }
   return ctx;
 }
+
+import { MotionShellProvider } from './MotionShellProvider';
 
 export {
   useFinVaultTheme,

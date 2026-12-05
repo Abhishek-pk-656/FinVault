@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, KeyRound, Plus, ShieldCheck, Timer, X } from 'lucide-react';
 import {
   BANK_METADATA,
-  PhysicalCard,
   TactileSurface,
   useFinVaultTheme,
 } from '@finvault/ui';
@@ -18,7 +18,10 @@ import {
   type VaultCardPlaintextPayload,
 } from '../../lib/crypto/vault';
 import { upsertVaultSecretAction } from '../../lib/supabase/actions';
+import { animateOverlayEnter } from '../../lib/motion';
+import { useOverlayDepth } from '../providers/MotionShellProvider';
 import { useFinVaultWorkspace, type SerializedVaultSecret } from '../providers/FinVaultWebProvider';
+import { VaultInteractiveDeck } from './VaultInteractiveDeck';
 
 interface CardVaultModalProps {
   open: boolean;
@@ -40,6 +43,20 @@ export const CardVaultModal: React.FC<CardVaultModalProps> = ({ open, onClose })
   const [autoLockSec, setAutoLockSec] = useState(60);
   const [clipboardClearSec, setClipboardClearSec] = useState<number | null>(null);
   const clipboardTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useOverlayDepth(open);
+
+  useEffect(() => {
+    if (!open || !mounted) return;
+    return animateOverlayEnter(panelRef.current, backdropRef.current, { centered: true });
+  }, [open, mounted]);
 
   // Add Card state
   const [showAddForm, setShowAddForm] = useState(false);
@@ -220,10 +237,11 @@ export const CardVaultModal: React.FC<CardVaultModalProps> = ({ open, onClose })
     }
   };
 
-  if (!open) return null;
+  if (!open || !mounted || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
+      ref={backdropRef}
       className="!mt-0 fixed inset-0 z-50 flex items-center justify-center sm:p-4"
       style={{ backgroundColor: 'rgba(17, 21, 19, 0.55)', backdropFilter: 'blur(8px)' }}
       role="dialog"
@@ -232,6 +250,7 @@ export const CardVaultModal: React.FC<CardVaultModalProps> = ({ open, onClose })
       data-testid="card-vault-modal"
     >
       <div
+        ref={panelRef}
         className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-[520px] sm:rounded-3xl flex flex-col justify-between overflow-hidden"
         style={{
           backgroundColor: tokens.canvas,
@@ -533,30 +552,13 @@ export const CardVaultModal: React.FC<CardVaultModalProps> = ({ open, onClose })
                 </form>
               )}
 
-              {/* ISO 1.586:1 Physical Card Stack */}
-              <div className="space-y-4">
-                {filteredSecrets.map((secret) => {
-                  const dec = decryptedById[secret.id];
-                  const isRevealed = revealedCardId === secret.id;
-                  return (
-                    <PhysicalCard
-                      key={secret.id}
-                      label={secret.label}
-                      bankSlug={secret.bank_slug}
-                      network={secret.network}
-                      last4={secret.last4}
-                      cardType={secret.card_type}
-                      revealedNumber={dec?.fullNumber ?? null}
-                      expiry={dec?.expiry ?? null}
-                      cvv={dec?.cvv ?? null}
-                      isRevealed={isRevealed}
-                      onToggleReveal={() => void handleRevealAndCopy(secret)}
-                      onCopy={() => void handleRevealAndCopy(secret)}
-                      surfaceGradient={secret.card_theme || undefined}
-                    />
-                  );
-                })}
-              </div>
+              {/* Interactive ISO 1.586:1 Draggable & 3D Flippable Card Deck */}
+              <VaultInteractiveDeck
+                secrets={filteredSecrets}
+                decryptedById={decryptedById}
+                revealedCardId={revealedCardId}
+                onRevealAndCopy={handleRevealAndCopy}
+              />
             </>
           )}
         </div>
@@ -578,6 +580,7 @@ export const CardVaultModal: React.FC<CardVaultModalProps> = ({ open, onClose })
           </span>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

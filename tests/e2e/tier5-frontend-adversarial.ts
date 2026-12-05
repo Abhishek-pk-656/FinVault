@@ -24,6 +24,12 @@ import {
   TOKENS as UI_TOKENS,
   ORGANIC_PAPER_TOKENS,
 } from '../../packages/ui/src/tokens.ts';
+import {
+  MOTION_TOKENS,
+  CHOREOGRAPHY_TOKENS,
+  MICRO_TACTILE_RANGE_MS,
+  CHOREOGRAPHY_RANGE_MS,
+} from '../../packages/ui/src/motion/tokens.ts';
 
 // Web imports
 import {
@@ -143,7 +149,7 @@ describe('Tier 5 Suite 1: Venzer UI Package Money Utilities & Tokens White-Box',
     await fc.assert(prop, { numRuns: 100 });
   });
 
-  it('T5-UI-05: Organic Paper Light/Dark Design Tokens strictly match ADR-016 specifications and <= 180ms motion bounds', () => {
+  it('T5-UI-05: Organic Paper Light/Dark Design Tokens strictly match ADR-016 & ADR-017 Two-Tier Motion Budget', () => {
     // Organic Paper Light Mode (ADR-016)
     expect(ORGANIC_PAPER_TOKENS.light.canvas).toBe('#F5F2EB');
     expect(ORGANIC_PAPER_TOKENS.light.card).toBe('#FCFBF8');
@@ -172,11 +178,19 @@ describe('Tier 5 Suite 1: Venzer UI Package Money Utilities & Tokens White-Box',
     expect(ORGANIC_PAPER_TOKENS.dataPalette.teal).toBe('#2B838C');
     expect(ORGANIC_PAPER_TOKENS.dataPalette.plum).toBe('#96526D');
 
-    // Layout and transition constraints
+    // Layout and Two-Tier Motion Budget constraints (90-160ms micro-tactile, 260-480ms choreography)
     expect(UI_TOKENS.layout.maxVisualGroups).toBe(3);
     expect(UI_TOKENS.layout.maxRowAttributes).toBe(3);
-    expect(UI_TOKENS.layout.transitionDurationMs).toBeLessThanOrEqual(180);
-    expect(ORGANIC_PAPER_TOKENS.motion.durationMs).toBeLessThanOrEqual(180);
+    expect(UI_TOKENS.layout.transitionDurationMs).toBeGreaterThanOrEqual(MICRO_TACTILE_RANGE_MS.min);
+    expect(UI_TOKENS.layout.transitionDurationMs).toBeLessThanOrEqual(MICRO_TACTILE_RANGE_MS.max);
+    expect(ORGANIC_PAPER_TOKENS.motion.durationMs).toBeGreaterThanOrEqual(MICRO_TACTILE_RANGE_MS.min);
+    expect(ORGANIC_PAPER_TOKENS.motion.durationMs).toBeLessThanOrEqual(MICRO_TACTILE_RANGE_MS.max);
+    for (const ms of Object.values(MOTION_TOKENS.durations)) {
+      expect(ms >= 90 && ms <= 160).toBe(true);
+    }
+    for (const ms of Object.values(CHOREOGRAPHY_TOKENS.durations)) {
+      expect(ms >= 260 && ms <= 480).toBe(true);
+    }
     expect(MOB_TOKENS.layout.maxVisualGroups).toBe(3);
   });
 });

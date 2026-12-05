@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeftRight, ChevronDown, ChevronRight, X } from 'lucide-react';
 import {
@@ -15,6 +16,8 @@ import {
   usePrefersReducedMotion,
   usePrivacyMode,
 } from '@finvault/ui';
+import { animateOverlayEnter } from '../../lib/motion';
+import { useOverlayDepth } from '../providers/MotionShellProvider';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 
 interface LiquidityBreakdownSheetProps {
@@ -47,8 +50,22 @@ export const LiquidityBreakdownSheet: React.FC<LiquidityBreakdownSheetProps> = (
 
   const firstShortfallId = liquidAssets.find((a) => (liquidity[a.id]?.freeBalance ?? 0n) < 0n)?.id ?? liquidAssets[0]?.id ?? '';
   const [expandedId, setExpandedId] = useState<string>(firstShortfallId);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const [mounted, setMounted] = useState(false);
 
-  if (!open) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useOverlayDepth(open);
+
+  useEffect(() => {
+    if (!open || !mounted) return;
+    return animateOverlayEnter(sheetRef.current, backdropRef.current);
+  }, [open, mounted]);
+
+  if (!open || !mounted || typeof document === 'undefined') return null;
 
   const fmt = (minor: bigint) =>
     formatCurrencyMinor(minor, {
@@ -77,8 +94,9 @@ export const LiquidityBreakdownSheet: React.FC<LiquidityBreakdownSheetProps> = (
     }
   }
 
-  return (
+  return createPortal(
     <div
+      ref={backdropRef}
       className="!mt-0 fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
       style={{
         backgroundColor: 'rgba(17, 21, 19, 0.45)',
@@ -92,6 +110,7 @@ export const LiquidityBreakdownSheet: React.FC<LiquidityBreakdownSheetProps> = (
       data-testid="liquidity-breakdown-sheet"
     >
       <div
+        ref={sheetRef}
         className="w-full sm:max-w-[540px] max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden"
         style={{
           backgroundColor: tokens.canvas,
@@ -394,6 +413,7 @@ export const LiquidityBreakdownSheet: React.FC<LiquidityBreakdownSheetProps> = (
           </TactileSurface>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

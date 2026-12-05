@@ -99,9 +99,9 @@ export const LivelyDoughnutChart: React.FC<LivelyDoughnutChartProps> = ({
                       isSelected && !reducedMotion
                         ? `translate(${s.popOffsetY}px, ${-s.popOffsetX}px)`
                         : 'translate(0px, 0px)',
-                    transitionProperty: 'transform, opacity, stroke-width',
-                    transitionDuration: `${duration}ms`,
-                    transitionTimingFunction: MOTION_TOKENS.easing.standard,
+                    transitionProperty: 'stroke-dasharray, stroke-dashoffset, transform, opacity, stroke-width',
+                    transitionDuration: `${duration > 0 ? 420 : 0}ms`,
+                    transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
                   }}
                 />
               );

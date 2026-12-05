@@ -32,15 +32,16 @@ export const SegmentedEmiTrack: React.FC<SegmentedEmiTrackProps> = ({
       aria-label={ariaLabel ?? `${metrics.paid} of ${metrics.total} installments paid`}
       className={`w-full flex items-center gap-1 ${className}`}
     >
-      {metrics.segments.map((seg) => (
+      {metrics.segments.map((seg, idx) => (
         <span
           key={seg.index}
           className="h-2 flex-1 rounded-full"
           style={{
             backgroundColor: seg.isPaid ? tokens.accent : tokens.emiMuted,
-            transitionProperty: 'background-color',
-            transitionDuration: `${duration}ms`,
-            transitionTimingFunction: MOTION_TOKENS.easing.standard,
+            transitionProperty: 'background-color, transform',
+            transitionDuration: `${duration > 0 ? 280 : 0}ms`,
+            transitionDelay: `${duration > 0 ? idx * 20 : 0}ms`,
+            transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
           }}
         />
       ))}

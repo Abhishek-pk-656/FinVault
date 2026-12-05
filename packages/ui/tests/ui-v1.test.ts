@@ -14,7 +14,11 @@ import {
 } from '../src/theme/tokens';
 import {
   MOTION_TOKENS,
+  CHOREOGRAPHY_TOKENS,
+  MICRO_TACTILE_RANGE_MS,
+  CHOREOGRAPHY_RANGE_MS,
   getEffectiveDuration,
+  getEffectiveChoreographyDuration,
   computeSegmentedIndicator,
   resolveAmountDisplayFontSize,
 } from '../src/motion/tokens';
@@ -90,13 +94,27 @@ describe('FinVault Milestone 9.2 — Shared UI Theme, Motion, Currency & Signatu
   // 2. Tactile Motion Tokens, Reduced-Motion & AliveAmountDisplay Math
   // =========================================================================
 
-  it('UI-MOT-01: enforces <= 180ms motion ceiling, reduced-motion fallback, and easing curves', () => {
+  it('UI-MOT-01: enforces Two-Tier Motion Budget (90-160ms micro-tactile, 260-480ms choreography) & reduced-motion fallback', () => {
     for (const [key, ms] of Object.entries(MOTION_TOKENS.durations)) {
-      expect(ms).toBeGreaterThanOrEqual(90);
-      expect(ms).toBeLessThanOrEqual(180);
+      expect(ms).toBeGreaterThanOrEqual(MICRO_TACTILE_RANGE_MS.min);
+      expect(ms).toBeLessThanOrEqual(MICRO_TACTILE_RANGE_MS.max);
       expect(getEffectiveDuration(key as keyof typeof MOTION_TOKENS.durations, false)).toBe(ms);
       expect(getEffectiveDuration(key as keyof typeof MOTION_TOKENS.durations, true)).toBe(0);
     }
+
+    for (const [key, ms] of Object.entries(CHOREOGRAPHY_TOKENS.durations)) {
+      expect(ms).toBeGreaterThanOrEqual(CHOREOGRAPHY_RANGE_MS.min);
+      expect(ms).toBeLessThanOrEqual(CHOREOGRAPHY_RANGE_MS.max);
+      expect(
+        getEffectiveChoreographyDuration(key as keyof typeof CHOREOGRAPHY_TOKENS.durations, false)
+      ).toBe(ms);
+      expect(
+        getEffectiveChoreographyDuration(key as keyof typeof CHOREOGRAPHY_TOKENS.durations, true)
+      ).toBe(0);
+    }
+
+    expect(CHOREOGRAPHY_TOKENS.overlayRecede.scale).toBe(0.978);
+    expect(CHOREOGRAPHY_TOKENS.gestures.cardHoldRevealMs).toBe(500);
     expect(MOTION_TOKENS.pressScale).toBe(0.975);
     expect(MOTION_TOKENS.easing.standard).toBe('cubic-bezier(0.2, 0, 0, 1)');
   });

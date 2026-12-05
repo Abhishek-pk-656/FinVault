@@ -102,8 +102,8 @@ export const LiquidFillJar: React.FC<LiquidFillJarProps> = ({
             fill={`url(#${hatchId})`}
             style={{
               transitionProperty: 'y, height',
-              transitionDuration: `${duration}ms`,
-              transitionTimingFunction: MOTION_TOKENS.easing.standard,
+              transitionDuration: `${duration > 0 ? 420 : 0}ms`,
+              transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
             }}
           />
         )}
@@ -116,8 +116,8 @@ export const LiquidFillJar: React.FC<LiquidFillJarProps> = ({
           fillOpacity={0.85}
           style={{
             transitionProperty: 'y, height, fill',
-            transitionDuration: `${duration}ms`,
-            transitionTimingFunction: MOTION_TOKENS.easing.standard,
+            transitionDuration: `${duration > 0 ? 420 : 0}ms`,
+            transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
           }}
         />
       </g>

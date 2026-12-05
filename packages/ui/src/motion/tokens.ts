@@ -1,8 +1,43 @@
 /**
- * FinVault Tactile Fluidity & Micro-Interaction Motion Tokens
- * Strictly <= 180ms GPU-composited transitions with zero bouncy springs
- * and automatic prefers-reduced-motion support.
+ * FinVault Two-Tier Tactile Fluidity & Choreography Motion Tokens (ADR-017)
+ * - Tier 1 (Micro-Tactile): 90ms-160ms instant tactile responses
+ * - Tier 2 (Choreography & Physics): 260ms-480ms GSAP / Reanimated trajectories
+ * - Zero ambient/infinite looping animations; automatic prefers-reduced-motion support.
  */
+
+export const MICRO_TACTILE_RANGE_MS = { min: 90, max: 160 } as const;
+export const CHOREOGRAPHY_RANGE_MS = { min: 260, max: 480 } as const;
+
+export const CHOREOGRAPHY_TOKENS = {
+  durations: {
+    pillGlide: 280,
+    sidebarCollapse: 320,
+    overlayGlide: 340,
+    pageEnter: 360,
+    numberRoll: 360,
+    barRefill: 420,
+    liquidLevel: 420,
+    doughnutDraw: 420,
+    cardFlip: 440,
+  },
+  gestures: {
+    cardHoldRevealMs: 500,
+  },
+  staggerMs: 30,
+  staggerSec: 0.03,
+  eases: {
+    glide: 'power3.out',
+    counter: 'power2.out',
+    flip: 'power3.inOut',
+    settle: 'expo.out',
+    cssSpringGlide: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  },
+  overlayRecede: {
+    scale: 0.978,
+    borderRadiusPx: 16,
+    opacity: 0.92,
+  },
+} as const;
 
 export const MOTION_TOKENS = {
   durations: {
@@ -11,16 +46,19 @@ export const MOTION_TOKENS = {
     toggle: 140,
     tab: 150,
     theme: 160,
-    sheet: 180,
+    sheet: 160,
   },
+  choreography: CHOREOGRAPHY_TOKENS,
   easing: {
     standard: 'cubic-bezier(0.2, 0, 0, 1)',
     exit: 'cubic-bezier(0.4, 0, 1, 1)',
+    springGlide: 'cubic-bezier(0.22, 1, 0.36, 1)',
   },
   pressScale: 0.975,
 } as const;
 
 export type MotionDurationKey = keyof typeof MOTION_TOKENS.durations;
+export type ChoreographyDurationKey = keyof typeof CHOREOGRAPHY_TOKENS.durations;
 export type HapticFeedbackKind = 'selection' | 'light' | 'medium';
 
 export function getEffectiveDuration(
@@ -28,6 +66,13 @@ export function getEffectiveDuration(
   reducedMotion: boolean = false
 ): number {
   return reducedMotion ? 0 : MOTION_TOKENS.durations[kind];
+}
+
+export function getEffectiveChoreographyDuration(
+  kind: ChoreographyDurationKey,
+  reducedMotion: boolean = false
+): number {
+  return reducedMotion ? 0 : CHOREOGRAPHY_TOKENS.durations[kind];
 }
 
 export function prefersReducedMotion(): boolean {

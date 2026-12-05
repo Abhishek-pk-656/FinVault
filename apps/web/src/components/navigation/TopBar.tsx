@@ -2,9 +2,10 @@
 
 import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Moon, Search, Sun } from 'lucide-react';
 import { TactileSurface, useFinVaultTheme, usePrivacyMode } from '@finvault/ui';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
+import { useMotionShell } from '../providers/MotionShellProvider';
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Home',
@@ -44,6 +45,7 @@ export const TopBar: React.FC<{ userEmail?: string }> = () => {
   const { resolvedTheme, toggleTheme, tokens } = useFinVaultTheme();
   const { isPrivacyMasked, togglePrivacyMode } = usePrivacyMode();
   const { state, syncStatusLabel } = useFinVaultWorkspace();
+  const motionShell = useMotionShell();
 
   const title = PAGE_TITLES[pathname] || 'FinVault';
   const dateLabel = formatReadableDate(state.asOfDate);
@@ -83,6 +85,25 @@ export const TopBar: React.FC<{ userEmail?: string }> = () => {
           />
           <span>{syncStatusLabel.split(' ')[0]}</span>
         </div>
+
+        {/* Quick Finder (Cmd+K) Trigger */}
+        {motionShell && (
+          <TactileSurface
+            data-testid="topbar-search-trigger"
+            onClick={motionShell.openQuickFinder}
+            aria-label="Open Quick Finder (Cmd+K)"
+            title="Quick Finder (⌘K)"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center focus-visible:outline-none"
+            style={{
+              backgroundColor: tokens.card,
+              border: `1px solid ${tokens.cardBorder}`,
+              color: tokens.inkSecondary,
+              boxShadow: tokens.ambientShadow,
+            }}
+          >
+            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+          </TactileSurface>
+        )}
 
         {/* Privacy Eye Toggle */}
         <TactileSurface

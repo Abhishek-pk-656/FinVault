@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LogOut, ShieldCheck, X } from 'lucide-react';
 import {
   SlidingSegmentedControl,
@@ -13,6 +13,8 @@ import {
   usePrivacyMode,
   type ThemeMode,
 } from '@finvault/ui';
+import { animateOverlayEnter } from '../../lib/motion';
+import { useOverlayDepth } from '../providers/MotionShellProvider';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 import { signOutAction, updateUserSettingsAction } from '../../lib/supabase/actions';
 
@@ -30,6 +32,15 @@ export const SettingsDrawer: React.FC = () => {
   const reduced = usePrefersReducedMotion();
   const duration = getEffectiveDuration('sheet', reduced);
   const [signingOut, setSigningOut] = useState(false);
+
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useOverlayDepth(isSettingsOpen);
+
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    return animateOverlayEnter(panelRef.current, backdropRef.current, { centered: true });
+  }, [isSettingsOpen]);
 
   if (!isSettingsOpen) return null;
 
@@ -60,6 +71,7 @@ export const SettingsDrawer: React.FC = () => {
 
   return (
     <div
+      ref={backdropRef}
       className="!mt-0 fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{
         backgroundColor: 'rgba(17, 21, 19, 0.45)',
@@ -72,6 +84,7 @@ export const SettingsDrawer: React.FC = () => {
       aria-label="FinVault Preferences"
     >
       <div
+        ref={panelRef}
         className="w-full max-w-md rounded-3xl p-6 space-y-5"
         style={{
           backgroundColor: tokens.card,

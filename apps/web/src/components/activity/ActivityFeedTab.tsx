@@ -26,6 +26,7 @@ import {
   usePrivacyMode,
 } from '@finvault/ui';
 import { classifyTransaction } from '../../lib/export/exporters';
+import { RollingCurrency } from '../motion/RollingCurrency';
 import {
   useFinVaultWorkspace,
   type SerializedTransaction,
@@ -350,15 +351,36 @@ export const ActivityFeedTab: React.FC<ActivityFeedTabProps> = ({
           </span>
           <div className="flex items-center gap-3 flex-wrap">
             <span style={{ ...privacyStyle, color: tokens.accent }}>
-              In {fmt(subtotal.inflow, true)}
+              In{' '}
+              <RollingCurrency
+                valueMinor={subtotal.inflow}
+                currencyCode={currencyCode}
+                numberFormat={numberFormat}
+                showSign
+                privacyMasked={isPrivacyMasked}
+              />
             </span>
             <span style={{ color: tokens.inkQuiet }}>•</span>
             <span style={{ ...privacyStyle, color: tokens.inkPrimary }}>
-              Out {fmt(-subtotal.outflow, true)}
+              Out{' '}
+              <RollingCurrency
+                valueMinor={-subtotal.outflow}
+                currencyCode={currencyCode}
+                numberFormat={numberFormat}
+                showSign
+                privacyMasked={isPrivacyMasked}
+              />
             </span>
             <span style={{ color: tokens.inkQuiet }}>•</span>
             <span className="font-bold" style={{ ...privacyStyle, color: tokens.inkPrimary }}>
-              Net {fmt(subtotal.net, true)}
+              Net{' '}
+              <RollingCurrency
+                valueMinor={subtotal.net}
+                currencyCode={currencyCode}
+                numberFormat={numberFormat}
+                showSign
+                privacyMasked={isPrivacyMasked}
+              />
             </span>
           </div>
         </section>

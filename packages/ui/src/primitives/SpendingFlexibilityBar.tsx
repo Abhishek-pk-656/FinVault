@@ -64,8 +64,8 @@ export const SpendingFlexibilityBar: React.FC<SpendingFlexibilityBarProps> = ({
               width: `${metrics.fixedPct}%`,
               backgroundColor: livelyDataPalette.teal,
               transitionProperty: 'width',
-              transitionDuration: `${duration}ms`,
-              transitionTimingFunction: MOTION_TOKENS.easing.standard,
+              transitionDuration: `${duration > 0 ? 420 : 0}ms`,
+              transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
             }}
           />
         )}
@@ -76,8 +76,8 @@ export const SpendingFlexibilityBar: React.FC<SpendingFlexibilityBarProps> = ({
               width: `${metrics.flexiblePct}%`,
               backgroundColor: livelyDataPalette.moss,
               transitionProperty: 'width',
-              transitionDuration: `${duration}ms`,
-              transitionTimingFunction: MOTION_TOKENS.easing.standard,
+              transitionDuration: `${duration > 0 ? 420 : 0}ms`,
+              transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
             }}
           />
         )}

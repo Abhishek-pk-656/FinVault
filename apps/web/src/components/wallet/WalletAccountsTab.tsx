@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeftRight, Banknote, Check, ChevronRight, Plus, Wrench, X } from 'lucide-react';
@@ -17,6 +17,8 @@ import {
   usePrivacyMode,
 } from '@finvault/ui';
 import type { AccountType } from '@finvault/db-types';
+import { animateStaggerGroups } from '../../lib/motion';
+import { RollingCurrency } from '../motion/RollingCurrency';
 import {
   fixAccountBalanceAction,
   upsertAccountAction,
@@ -298,12 +300,19 @@ export const WalletAccountsTab: React.FC<WalletAccountsTabProps> = ({ onOpenVaul
     );
   };
 
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return animateStaggerGroups(wrapRef.current);
+  }, []);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div ref={wrapRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* LEFT 7 COLS: Portfolio Summary & Uniform Account Rows */}
       <div className="lg:col-span-7 space-y-6">
         <section
           aria-label="Total Liquid Summary"
+          data-motion-group="true"
           className="rounded-3xl p-5 sm:p-6 space-y-2.5"
           style={{
             background: `linear-gradient(180deg, ${tokens.heroWashStart} 0%, ${tokens.heroWashEnd} 100%)`,
@@ -330,21 +339,38 @@ export const WalletAccountsTab: React.FC<WalletAccountsTabProps> = ({ onOpenVaul
             className="text-[36px] leading-10 font-extrabold tracking-[-0.6px] tabular-nums"
             style={{ ...privacyStyle, color: tokens.inkPrimary }}
           >
-            {fmt(safeToSpend.totalRealBalanceMinor)}
+            <RollingCurrency
+              valueMinor={safeToSpend.totalRealBalanceMinor}
+              currencyCode={currencyCode}
+              numberFormat={numberFormat}
+              privacyMasked={isPrivacyMasked}
+            />
           </p>
 
           <div className="flex items-center gap-2 flex-wrap text-xs font-semibold tabular-nums">
             <span style={{ ...privacyStyle, color: tokens.accent }}>
-              Free to Spend {fmt(safeToSpend.safeToSpendMinor)}
+              Free to Spend{' '}
+              <RollingCurrency
+                valueMinor={safeToSpend.safeToSpendMinor}
+                currencyCode={currencyCode}
+                numberFormat={numberFormat}
+                privacyMasked={isPrivacyMasked}
+              />
             </span>
             <span style={{ color: tokens.inkQuiet }}>•</span>
             <span style={{ ...privacyStyle, color: tokens.inkSecondary }}>
-              Card Dues {fmt(cardDuesMinor)}
+              Card Dues{' '}
+              <RollingCurrency
+                valueMinor={cardDuesMinor}
+                currencyCode={currencyCode}
+                numberFormat={numberFormat}
+                privacyMasked={isPrivacyMasked}
+              />
             </span>
           </div>
         </section>
 
-        <section className="space-y-5">
+        <section className="space-y-5" data-motion-group="true">
           <div className="space-y-2">
             <h2 className="text-xs font-semibold px-1" style={{ color: tokens.inkSecondary }}>
               Bank Accounts

@@ -17,6 +17,7 @@ export interface PhysicalCardProps {
   isRevealed?: boolean;
   onToggleReveal?: () => void;
   onCopy?: () => void;
+  topRightSlot?: React.ReactNode;
   onHaptic?: (kind: HapticFeedbackKind) => void;
   surfaceGradient?: string;
   className?: string;
@@ -39,6 +40,7 @@ export const PhysicalCard: React.FC<PhysicalCardProps> = ({
   isRevealed = false,
   onToggleReveal,
   onCopy,
+  topRightSlot,
   onHaptic,
   surfaceGradient = 'linear-gradient(135deg, #1F2D27 0%, #293A32 100%)',
   className = '',
@@ -73,6 +75,7 @@ export const PhysicalCard: React.FC<PhysicalCardProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {topRightSlot}
           {onToggleReveal && (
             <TactileSurface
               hapticType="selection"

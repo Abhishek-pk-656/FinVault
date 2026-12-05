@@ -13,6 +13,7 @@ import {
 } from '@finvault/ui';
 import { createContactAction, createTripAction } from '../../lib/supabase/actions';
 import { classifyTransaction } from '../../lib/export/exporters';
+import { RollingCurrency } from '../motion/RollingCurrency';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 import { PersonChatLedger } from './PersonChatLedger';
 import { BusinessDetailPanel } from './BusinessDetailPanel';
@@ -280,6 +281,7 @@ export const ContactsPageClient: React.FC = () => {
           {/* Soft Sage Bilateral IOU Axis Hero Card */}
           <section
             aria-label="IOU Position Summary"
+            data-motion-group="true"
             className="rounded-3xl p-5 space-y-3.5"
             style={{
               background: `linear-gradient(180deg, ${tokens.heroWashStart} 0%, ${tokens.heroWashEnd} 100%)`,
@@ -293,7 +295,12 @@ export const ContactsPageClient: React.FC = () => {
                   You Owe
                 </span>
                 <div className="text-lg font-extrabold" style={{ ...privacyStyle, color: tokens.alertInk }}>
-                  {fmt(youOweMinor)}
+                  <RollingCurrency
+                    valueMinor={youOweMinor}
+                    currencyCode={currencyCode}
+                    numberFormat={numberFormat}
+                    privacyMasked={isPrivacyMasked}
+                  />
                 </div>
               </div>
               <div className="text-right">
@@ -301,7 +308,12 @@ export const ContactsPageClient: React.FC = () => {
                   Owed to You
                 </span>
                 <div className="text-lg font-extrabold" style={{ ...privacyStyle, color: tokens.accent }}>
-                  {fmt(owedToYouMinor)}
+                  <RollingCurrency
+                    valueMinor={owedToYouMinor}
+                    currencyCode={currencyCode}
+                    numberFormat={numberFormat}
+                    privacyMasked={isPrivacyMasked}
+                  />
                 </div>
               </div>
             </div>

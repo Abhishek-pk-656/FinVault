@@ -110,7 +110,7 @@ Used strictly in `Activity -> Stats` (Category Doughnut, `Fixed vs. Flexible`, `
 * **Absolute Anti-Slop Bans:**
   * **Strictly ZERO Unicode emojis** anywhere in UI chrome, categories, avatars, empty states, or copy.
   * **Strictly ZERO neon glows**, purple/cyan AI gradients, or heavy drop shadows.
-  * **Strictly ZERO heavy bounce animations** or spring overshoot.
+  * **Strictly ZERO infinite or ambient looping animations** (only purposeful user-triggered transitions and physics).
 * **Anti-Clutter Layout Caps (AST Enforced):**
   * **Max Component Groups:** Maximum **3** distinct visual component groups per screen.
   * **Row Density:** Maximum **3** data points per list row.
@@ -124,7 +124,10 @@ Used strictly in `Activity -> Stats` (Category Doughnut, `Fixed vs. Flexible`, `
 * **Iconography & Bank Marks:** Monochrome **`1.75px` stroke-width Lucide icons** (rounded caps) throughout; **MIT-licensed Indian bank SVGs** for recognized bank and card issuers inside Accounts and Card Vault.
 
 ### 3.3 Motion & Privacy Standards
-* **GPU-Composited Micro-Transitions:** State changes, tab switches, drawer expansions, and modal reveals MUST execute within **`120ms–180ms`** (`<180ms`) using GPU-composited `opacity` and `transform` (`ease-out` / `cubic-bezier(0.2, 0, 0, 1)`). Zero heavy animations or bouncy springs.
+* **Two-Tier GPU Motion Budget:**
+  * **Tier 1 — Micro-Tactile Response (`90ms–160ms`):** Pointer-down tactile compress (`90ms`, scale `0.975`), Quick Add keypad digits (`100ms`), switches (`140ms`), segmented pill shifts (`150ms`), Light ↔ Dark cross-fades & Privacy Mode blur (`140ms–160ms`).
+  * **Tier 2 — Fluid Choreography & Physics (`260ms–480ms`):** Directional route entrances (`360ms power3.out`, `0.03s` group stagger), depth-scaled sheets/overlays (`340ms`, background shell scale `0.978`, radius `16px`, opacity `0.92`), collapsible desktop sidebar rail (`320ms`), refilling bars/jars/ribbons & doughnut stroke draw (`420ms`), rolling `tabular-nums` balance counters (`360ms power2.out`), 3D Card Vault flip (`440ms power3.inOut`), interactive card-deck `Draggable` inertia (up to `500ms` bounded press-and-hold reveal ring).
+  * **Stability & Accessibility:** Use GPU-composited `transform`, `opacity`, and `stroke-dashoffset` (`gsap.context()` cleanup on Web); zero ambient infinite loops; respect `prefers-reduced-motion: reduce` with instant settles.
 * **Global Privacy Mode:** Top-bar `Eye` toggle masks/blurs all monetary values globally across screens, charts, and bottom sheets without altering layout geometry.
 * **Number & Currency Formatting:** Defaults to `INR ₹` with Indian digit grouping (`₹1,25,000.00`), switchable to `USD`, `EUR`, `GBP`, `AED`, and other ISO 4217 currencies using `BIGINT` minor units throughout.
 

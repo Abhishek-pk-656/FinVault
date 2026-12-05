@@ -71,8 +71,8 @@ export const ProportionalLiquidityRibbon: React.FC<ProportionalLiquidityRibbonPr
             minWidth: seg.widthPct > 0 ? 4 : 0,
             backgroundColor: colorMap[seg.key],
             transitionProperty: 'width, background-color',
-            transitionDuration: `${duration}ms`,
-            transitionTimingFunction: MOTION_TOKENS.easing.standard,
+            transitionDuration: `${duration > 0 ? 420 : 0}ms`,
+            transitionTimingFunction: MOTION_TOKENS.easing.springGlide,
           }}
         />
       ))}

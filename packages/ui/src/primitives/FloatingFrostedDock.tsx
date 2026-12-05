@@ -54,23 +54,30 @@ export const FloatingFrostedDock: React.FC<FloatingFrostedDockProps> = ({
         onClick={() => onSelect(item.id)}
         aria-current={isActive ? 'page' : undefined}
         data-testid={item.testID}
-        className="flex flex-col items-center justify-center gap-0.5 py-1.5 px-2.5 rounded-2xl min-w-[60px] focus-visible:outline-none"
+        className="relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-2.5 rounded-2xl min-w-[60px] focus-visible:outline-none"
         style={{
-          backgroundColor: isActive ? tokens.activeTabCapsule : 'transparent',
           color: isActive ? tokens.accent : tokens.inkSecondary,
-          transitionProperty: 'background-color, color, transform',
+          transitionProperty: 'color, transform',
           transitionDuration: `${tabDuration}ms`,
           transitionTimingFunction: MOTION_TOKENS.easing.standard,
         }}
       >
+        {isActive && (
+          <span
+            aria-hidden="true"
+            data-dock-pill="true"
+            className="pointer-events-none absolute inset-0 rounded-2xl"
+            style={{ backgroundColor: tokens.activeTabCapsule }}
+          />
+        )}
         <span
-          className="inline-flex items-center justify-center"
+          className="relative z-10 inline-flex items-center justify-center"
           style={{ strokeWidth: isActive ? 2.2 : 1.75 }}
         >
           {item.icon}
         </span>
         <span
-          className="text-[11px] leading-[14px]"
+          className="relative z-10 text-[11px] leading-[14px]"
           style={{
             fontWeight: isActive ? 700 : 500,
             color: isActive ? tokens.inkPrimary : tokens.inkSecondary,

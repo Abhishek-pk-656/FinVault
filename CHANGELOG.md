@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-12-05
+### Added & Changed
+- **Milestone 10.1 — Fluid GSAP Motion System Upgrade (`apps/web` & `packages/ui`):**
+  - Replaced legacy `<= 180ms` cap with a **Two-Tier GPU Motion Budget** (Tier 1 Micro-Tactile `90ms–160ms`; Tier 2 Choreographed Physics `260ms–480ms` + `500ms` reveal hold gesture) documented in [`docs/03-DESIGN-SYSTEM.md`](file:///d:/programming/New_project/docs/03-DESIGN-SYSTEM.md), [`.agents/rules/02-frontend-mobile-standards.md`](file:///d:/programming/New_project/.agents/rules/02-frontend-mobile-standards.md), and `ADR-017` ([`docs/10-ADR.md`](file:///d:/programming/New_project/docs/10-ADR.md)).
+  - Added `CHOREOGRAPHY_TOKENS` and `getEffectiveChoreographyDuration` to [`packages/ui/src/motion/tokens.ts`](file:///d:/programming/New_project/packages/ui/src/motion/tokens.ts) and upgraded `WebSidebar`, `FloatingFrostedDock`, `SlidingSegmentedControl`, `PhysicalCard`, `CurrentMonthPulseChart`, `LivelyDoughnutChart`, `LiquidFillJar`, `ProportionalLiquidityRibbon`, `SpendingFlexibilityBar`, and `SegmentedEmiTrack`.
+  - Installed `gsap` (`Flip`, `Draggable`) in `apps/web` and built [`apps/web/src/lib/motion.ts`](file:///d:/programming/New_project/apps/web/src/lib/motion.ts), [`MotionShellProvider.tsx`](file:///d:/programming/New_project/apps/web/src/components/providers/MotionShellProvider.tsx), and lossless basis-point `BigInt` [`RollingCurrency.tsx`](file:///d:/programming/New_project/apps/web/src/components/motion/RollingCurrency.tsx).
+  - Implemented directional GSAP route transitions and StrictMode/Suspense-safe background shell depth recession in [`NavigationShell.tsx`](file:///d:/programming/New_project/apps/web/src/components/navigation/NavigationShell.tsx), collapsible `240px <-> 72px` sidebar + pill glide in [`DesktopSidebar.tsx`](file:///d:/programming/New_project/apps/web/src/components/navigation/DesktopSidebar.tsx) & [`MobileTabBar.tsx`](file:///d:/programming/New_project/apps/web/src/components/navigation/MobileTabBar.tsx), global `Cmd+K` / `Ctrl+K` [`QuickFinder.tsx`](file:///d:/programming/New_project/apps/web/src/components/navigation/QuickFinder.tsx), Portal depth-scaled overlays (`CardVaultModal`, `LiquidityBreakdownSheet`, `ExportDataModal`, `QuickAddOverlay`, `SettingsDrawer`), and GSAP `Draggable` + 3D Flip + 500ms hold-to-reveal deck in [`VaultInteractiveDeck.tsx`](file:///d:/programming/New_project/apps/web/src/components/wallet/VaultInteractiveDeck.tsx).
+  - Verified with Playwright [`m101-fluid-motion.spec.ts`](file:///d:/programming/New_project/apps/web/e2e/m101-fluid-motion.spec.ts) (`14/14` full E2E pass), monorepo typecheck/test suites, `next build`, and Live Browser Subagent Light/Dark Desktop/Mobile visual QA.
+
 ## [Unreleased] - 2026-12-02
 ### Added
 - **Milestone 9.5 — Complete Organic Paper Mobile V1 (`apps/mobile`):**

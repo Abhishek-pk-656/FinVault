@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, FileSpreadsheet, FileText, Lock, X } from 'lucide-react';
 import { TactileSurface, useFinVaultTheme } from '@finvault/ui';
 import {
@@ -11,6 +12,8 @@ import {
   filterTransactionsForExport,
   triggerBrowserDownload,
 } from '../../lib/export/exporters';
+import { animateOverlayEnter } from '../../lib/motion';
+import { useOverlayDepth } from '../providers/MotionShellProvider';
 import { useFinVaultWorkspace } from '../providers/FinVaultWebProvider';
 
 interface ExportDataModalProps {
@@ -40,8 +43,22 @@ export const ExportDataModal: React.FC<ExportDataModalProps> = ({
   const [backupPassphrase, setBackupPassphrase] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
-  if (!open) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useOverlayDepth(open);
+
+  useEffect(() => {
+    if (!open || !mounted) return;
+    return animateOverlayEnter(panelRef.current, backdropRef.current, { centered: true });
+  }, [open, mounted]);
+
+  if (!open || !mounted || typeof document === 'undefined') return null;
 
   const filters = {
     fromDate: fromDate || undefined,
@@ -99,8 +116,9 @@ export const ExportDataModal: React.FC<ExportDataModalProps> = ({
     (a) => a.type === 'ASSET' || a.type === 'LIABILITY'
   );
 
-  return (
+  return createPortal(
     <div
+      ref={backdropRef}
       className="!mt-0 fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(17, 21, 19, 0.48)', backdropFilter: 'blur(6px)' }}
       role="dialog"
@@ -108,6 +126,7 @@ export const ExportDataModal: React.FC<ExportDataModalProps> = ({
       aria-label="Export Financial Data"
     >
       <div
+        ref={panelRef}
         className="w-full max-w-lg rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
         style={{ backgroundColor: tokens.card, border: `1px solid ${tokens.cardBorder}` }}
       >
@@ -297,6 +316,7 @@ export const ExportDataModal: React.FC<ExportDataModalProps> = ({
           </p>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

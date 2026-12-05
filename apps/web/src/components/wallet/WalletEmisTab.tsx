@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Laptop, Plus, X } from 'lucide-react';
 import {
@@ -11,6 +11,8 @@ import {
   useFinVaultTheme,
   usePrivacyMode,
 } from '@finvault/ui';
+import { animateStaggerGroups } from '../../lib/motion';
+import { RollingCurrency } from '../motion/RollingCurrency';
 import { createEmiAction, payEmiAction } from '../../lib/supabase/actions';
 import { useFinVaultWorkspace, type SerializedEmi } from '../providers/FinVaultWebProvider';
 
@@ -141,11 +143,18 @@ export const WalletEmisTab: React.FC = () => {
     }
   };
 
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return animateStaggerGroups(wrapRef.current);
+  }, []);
+
   return (
-    <div className="space-y-6">
+    <div ref={wrapRef} className="space-y-6">
       {/* Group 1: EMI Summary Card */}
       <section
         aria-label="EMI Summary"
+        data-motion-group="true"
         className="rounded-3xl p-5 sm:p-6 space-y-2.5"
         style={{
           background: `linear-gradient(180deg, ${tokens.heroWashStart} 0%, ${tokens.heroWashEnd} 100%)`,
@@ -172,11 +181,23 @@ export const WalletEmisTab: React.FC = () => {
           className="text-[36px] leading-10 font-extrabold tracking-[-0.6px] tabular-nums"
           style={{ ...privacyStyle, color: tokens.inkPrimary }}
         >
-          {fmt(monthlyOutflowMinor)}
+          <RollingCurrency
+            valueMinor={monthlyOutflowMinor}
+            currencyCode={currencyCode}
+            numberFormat={numberFormat}
+            privacyMasked={isPrivacyMasked}
+          />
         </p>
 
         <p className="text-xs font-medium tabular-nums" style={{ ...privacyStyle, color: tokens.inkSecondary }}>
-          Remaining Principal {fmt(remainingPrincipalMinor)} • {activeEmis.length} active
+          Remaining Principal{' '}
+          <RollingCurrency
+            valueMinor={remainingPrincipalMinor}
+            currencyCode={currencyCode}
+            numberFormat={numberFormat}
+            privacyMasked={isPrivacyMasked}
+          />{' '}
+          • {activeEmis.length} active
         </p>
       </section>
 
@@ -201,6 +222,7 @@ export const WalletEmisTab: React.FC = () => {
                 <div
                   key={emi.id}
                   data-testid={`emi-card-${emi.id}`}
+                  data-motion-group="true"
                   className="rounded-3xl p-5 space-y-4"
                   style={{
                     backgroundColor: tokens.card,

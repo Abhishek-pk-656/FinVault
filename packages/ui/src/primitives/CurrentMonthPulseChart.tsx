@@ -1,6 +1,6 @@
 import React from 'react';
 import { useFinVaultTheme } from '../theme/ThemeProvider';
-import { getEffectiveDuration, MOTION_TOKENS } from '../motion/tokens';
+import { CHOREOGRAPHY_TOKENS, MOTION_TOKENS, getEffectiveChoreographyDuration, getEffectiveDuration } from '../motion/tokens';
 import { usePrefersReducedMotion } from '../motion/useReducedMotion';
 import {
   computeCurrentMonthPulseMetrics,
@@ -26,6 +26,7 @@ export const CurrentMonthPulseChart: React.FC<CurrentMonthPulseChartProps> = ({
   const { tokens } = useFinVaultTheme();
   const reducedMotion = usePrefersReducedMotion();
   const duration = getEffectiveDuration('theme', reducedMotion);
+  const refillDuration = getEffectiveChoreographyDuration('barRefill', reducedMotion);
 
   const { months: metrics } = computeCurrentMonthPulseMetrics(months);
 
@@ -59,27 +60,29 @@ export const CurrentMonthPulseChart: React.FC<CurrentMonthPulseChartProps> = ({
           >
             {/* Income Bar */}
             <div
+              data-motion-bar="true"
               className="w-2.5 rounded-t-[4px]"
               style={{
                 height: `${m.incomeHeightPct}%`,
                 minHeight: m.incomeMinor > 0n ? 4 : 0,
                 backgroundColor: tokens.accent,
                 transitionProperty: 'height, background-color',
-                transitionDuration: `${duration}ms`,
-                transitionTimingFunction: MOTION_TOKENS.easing.standard,
+                transitionDuration: `${refillDuration}ms`,
+                transitionTimingFunction: CHOREOGRAPHY_TOKENS.eases.cssSpringGlide,
               }}
               title={`${m.label} Income`}
             />
             {/* Expense Bar */}
             <div
+              data-motion-bar="true"
               className="w-2.5 rounded-t-[4px]"
               style={{
                 height: `${m.expenseHeightPct}%`,
                 minHeight: m.expenseMinor > 0n ? 4 : 0,
                 backgroundColor: m.isCurrent ? tokens.alert : tokens.cardReserve,
                 transitionProperty: 'height, background-color',
-                transitionDuration: `${duration}ms`,
-                transitionTimingFunction: MOTION_TOKENS.easing.standard,
+                transitionDuration: `${refillDuration}ms`,
+                transitionTimingFunction: CHOREOGRAPHY_TOKENS.eases.cssSpringGlide,
               }}
               title={`${m.label} Expense`}
             />
